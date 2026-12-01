@@ -9,8 +9,12 @@ const OUT = path.join(__dirname, "ummitos-how-it-works.pptx");
 const m = (f) => path.join(__dirname, f === "menu.png" ? "assets" : "media", f);
 // Code is read from these commits, so the line numbers on the slides stay right when the repos move on.
 const REV = { UmmItOS: "87796f5", Video: "bcc1b78" };
-// UmmItOS's own fonts. If the presenting computer lacks them, use "Arial", "Arial" and "Courier New".
-const FONT = { head: "SF Pro Display", body: "SF Pro Text", mono: "JetBrains Mono" };
+// Both families are embedded in the deck. SF Pro, the shell's own font, cannot be: Apple's licence restricts it.
+const FONT = { head: "Inter", body: "Inter", mono: "JetBrains Mono" };
+const EMBED = [
+  { family: "Inter", regular: "Inter-Regular.ttf", bold: "Inter-Bold.ttf" },
+  { family: "JetBrains Mono", regular: "JetBrainsMono-Regular.ttf" },
+];
 const cover = (f) => "image/png;base64," + fs.readFileSync(m(f)).toString("base64");
 
 const THEME = { name: "UmmItOS", headFontFace: FONT.head, bodyFontFace: FONT.body, colors: {
@@ -95,13 +99,82 @@ const LX = M, LW = 6.5, RX = 7.3, RW = 5.43, TY = 1.3, RH = RW * 9 / 16, RH10 = 
 const under = (s, y, text, put) => { const h = 6.95 - y, w = h * 16 / 9; put(M, y, w, h); cap(s, text, M + w + 0.35, y + 0.1, CW - w - 0.35, 2); };
 const HW = 5.94, HX = M + HW + 0.25;
 
-// pptxgenjs cannot set theme colours, so replace the stock palette in the saved file.
-async function applyTheme(file, theme) {
+// PowerPoint's .fntdata is an EOT file: this header (version 0x00020001, no compression), then the whole TrueType font.
+function eot(ttf) {
+  const table = (tag) => {
+    for (let i = 0, p = 12; i < ttf.readUInt16BE(4); i++, p += 16)
+      if (ttf.toString("latin1", p, p + 4) === tag) return ttf.readUInt32BE(p + 8);
+    throw new Error("font has no " + tag + " table");
+  };
+  table("glyf"); // embedding needs TrueType outlines, not CFF
+  const os2 = table("OS/2"), head = table("head"), name = table("name");
+  const fsType = ttf.readUInt16BE(os2 + 8);
+  if (fsType & 0x0302) throw new Error("font does not allow full embedding, fsType " + fsType);
+  const text = (id) => {
+    const strings = name + ttf.readUInt16BE(name + 4);
+    for (let i = 0, p = name + 6; i < ttf.readUInt16BE(name + 2); i++, p += 12)
+      if (ttf.readUInt16BE(p) === 3 && ttf.readUInt16BE(p + 4) === 0x409 && ttf.readUInt16BE(p + 6) === id) {
+        const at = strings + ttf.readUInt16BE(p + 10);
+        return Buffer.from(ttf.subarray(at, at + ttf.readUInt16BE(p + 8))).swap16();
+      }
+    throw new Error("font has no name " + id);
+  };
+  const h = Buffer.alloc(82);
+  h.writeUInt32LE(ttf.length, 4);
+  h.writeUInt32LE(0x00020001, 8);
+  ttf.copy(h, 16, os2 + 32, os2 + 42); // PANOSE
+  h[26] = 1; // default charset
+  h[27] = ttf.readUInt16BE(os2 + 62) & 1; // italic
+  h.writeUInt32LE(ttf.readUInt16BE(os2 + 4), 28); // weight
+  h.writeUInt16LE(fsType, 32);
+  h.writeUInt16LE(0x504c, 34); // magic number
+  [42, 46, 50, 54, 78, 82].forEach((o, i) => h.writeUInt32LE(ttf.readUInt32BE(os2 + o), 36 + i * 4)); // Unicode and code page ranges
+  h.writeUInt32LE(ttf.readUInt32BE(head + 8), 60); // checkSumAdjustment; 64 to 81 stay zero
+  const parts = [h];
+  [1, 2, 5, 4].forEach((id) => {
+    const t = text(id), size = Buffer.alloc(2);
+    size.writeUInt16LE(t.length);
+    parts.push(size, t, Buffer.alloc(2));
+  });
+  parts.push(Buffer.alloc(2), ttf); // empty root string
+  const out = Buffer.concat(parts);
+  out.writeUInt32LE(out.length, 0);
+  return out;
+}
+
+async function embedFonts(zip) {
+  const edit = async (part, from, to) => {
+    const xml = await zip.file(part).async("string");
+    if (xml.split(from).length !== 2) throw new Error(`expected one ${from} in ${part}`);
+    zip.file(part, xml.replace(from, () => to));
+  };
+  let n = 0, rels = "", list = "";
+  for (const f of EMBED) {
+    list += `<p:embeddedFont><p:font typeface="${f.family}"/>`;
+    for (const style of ["regular", "bold"]) {
+      if (!f[style]) continue;
+      n++;
+      zip.file(`ppt/fonts/font${n}.fntdata`, eot(fs.readFileSync(path.join(__dirname, "fonts", f[style]))));
+      rels += `<Relationship Id="rIdFont${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${n}.fntdata"/>`;
+      list += `<p:${style} r:id="rIdFont${n}"/>`;
+    }
+    list += "</p:embeddedFont>";
+  }
+  await edit("ppt/_rels/presentation.xml.rels", "</Relationships>", rels + "</Relationships>");
+  await edit("[Content_Types].xml", "</Types>", '<Default Extension="fntdata" ContentType="application/x-fontdata"/></Types>');
+  // The schema wants the font list after notesSz and before defaultTextStyle.
+  await edit("ppt/presentation.xml", "<p:defaultTextStyle>", `<p:embeddedFontLst>${list}</p:embeddedFontLst><p:defaultTextStyle>`);
+  await edit("ppt/presentation.xml", ' saveSubsetFonts="1"', ' embedTrueTypeFonts="1"');
+}
+
+// pptxgenjs cannot set theme colours or embed fonts, so finish the saved file here.
+async function finish(file, theme) {
   const zip = await JSZip.loadAsync(fs.readFileSync(file)), part = "ppt/theme/theme1.xml";
   const xml = await zip.file(part).async("string"), re = /<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/;
   if (!re.test(xml)) throw new Error("no colour scheme in " + part);
   const colors = Object.entries(theme.colors).map(([k, v]) => `<a:${k}><a:srgbClr val="${v}"/></a:${k}>`).join("");
   zip.file(part, xml.replace(re, `<a:clrScheme name="${theme.name}">${colors}</a:clrScheme>`));
+  await embedFonts(zip);
   // Folder entries can stop some cloud services opening the file.
   const clean = new JSZip();
   for (const f of Object.values(zip.files)) if (!f.dir) clean.file(f.name, await f.async("nodebuffer"), { createFolders: false });
@@ -191,6 +264,6 @@ async function applyTheme(file, theme) {
   under(s, 3.7, "React runs on every frame. Remotion turns the frames into a video.", (x, y, w, h) => video(s, "end.mp4", "end-cover.png", x, y, w, h));
 
   await pres.writeFile({ fileName: OUT });
-  await applyTheme(OUT, THEME);
+  await finish(OUT, THEME);
   console.log("built");
 })().catch((e) => { console.error(e); process.exit(1); });
