@@ -18,8 +18,8 @@ export const slides: Slide[] = [
 
   { kind: "content", section: "Background", title: "Hi, I'm Leon LAM",
     points: ["InfoSec, cert: PT1", "CTF player: HeapUnderflow CTF, ICEDTEA CTF", "Forensics, reverse engineering, wireless attacks", "Arch ricing, Linux ~~femboy~~, web dev, DevOps, self-hosting"],
-    shot: "links.jpg", alt: "QR codes for lamkin.me and ummit.dev",
-    notes: "Leon LAM. InfoSec. Plays CTF with HeapUnderflow CTF and ICEDTEA CTF. Holds the PT1 certificate. Likes computer forensics, Arch ricing and Linux (femboy is struck through on the slide, on purpose), reverse engineering, wireless attacks, web development, DevOps and self-hosting servers. The QR codes open lamkin.me and ummit.dev (stills/qr.sh makes the picture). UmmItOS is where the Linux and ricing side went." },
+    shot: "links.jpg", alt: "QR code for lamkin.me; ummit.dev is the same site, a CNAME",
+    notes: "Leon LAM. InfoSec. Plays CTF with HeapUnderflow CTF and ICEDTEA CTF. Holds the PT1 certificate. Likes computer forensics, Arch ricing and Linux (femboy is struck through on the slide, on purpose), reverse engineering, wireless attacks, web development, DevOps and self-hosting servers. The QR code opens lamkin.me; ummit.dev is the same site, only a CNAME (stills/qr.sh makes the picture). UmmItOS is where the Linux and ricing side went." },
   { kind: "content", section: "Why", title: "Why build my own distro?",
     points: ["Because it is fun", "Because no one had made one", "Because it sounds cool", "Awesome to maintain what I use daily"],
     shot: "sao-menu.jpg", alt: "The Sword Art Online menu, one of the fun parts of the desktop",
