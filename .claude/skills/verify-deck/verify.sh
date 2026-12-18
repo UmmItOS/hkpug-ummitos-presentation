@@ -3,21 +3,18 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 deck=$repo/ummitos-how-it-works.pptx
-root=${UMMITOS_ROOT:-$repo/..}
+ummitos=${UMMITOS_REPO:-$repo/../UmmItOS}
 
 doctor() {
   local bad=0
-  for t in bun soffice pdftoppm pdffonts magick ffprobe xmllint unzip git; do
+  for t in bun soffice pdftoppm pdffonts magick xmllint unzip git; do
     command -v "$t" >/dev/null || { echo "missing tool: $t"; bad=1; }
   done
-  for r in UmmItOS Video; do
-    rev=$(grep -o "$r: \"[0-9a-f]*\"" "$repo/build.js" | grep -o '[0-9a-f]\{7,\}')
-    git -C "$root/$r" cat-file -e "$rev^{commit}" 2>/dev/null || { echo "pinned $r commit $rev not found in $root/$r"; bad=1; }
-  done
+  rev=$(grep -o '^export const REV = "[0-9a-f]*"' "$repo/slides.ts" | grep -o '[0-9a-f]\{7,\}')
+  git -C "$ummitos" cat-file -e "$rev^{commit}" 2>/dev/null || { echo "REV $rev from slides.ts not found in $ummitos (set UMMITOS_REPO)"; bad=1; }
   [ -d "$repo/node_modules" ] || { echo "no node_modules: run bun install"; bad=1; }
-  [ -f "$repo/media/film.mp4" ] || { echo "no media/: run bun run media"; bad=1; }
   if [ -f "$deck" ]; then
-    for f in "$repo/build.js" "$repo/package.json"; do
+    for f in "$repo/build.ts" "$repo/lib.ts" "$repo/slides.ts" "$repo/package.json"; do
       [ "$deck" -nt "$f" ] || { echo "deck is older than ${f##*/}: run bun run build"; bad=1; }
     done
   else echo "no deck: run bun run build"; bad=1; fi
@@ -27,7 +24,8 @@ doctor() {
 }
 
 run() {
-  local out=${1:-$repo/.verify/$(date +%Y%m%d-%H%M%S)}
+  local out=${1:-$repo/.verify/$(date +%Y%m%d-%H%M%S)} want
+  want=$(cd "$repo" && bun -e 'import { slides } from "./slides.ts"; console.log(slides.length)')
   mkdir -p "$out" && cp "$deck" "$out/deck.pptx" && cd "$out"
   rm -rf x && mkdir x && unzip -q deck.pptx -d x
   python3 -I -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None' deck.pptx
@@ -35,12 +33,14 @@ run() {
   local slides fonts
   slides=$(find x/ppt/slides -maxdepth 1 -name 'slide*.xml' | wc -l); fonts=$(find x/ppt -path '*/fonts/*.fntdata' | wc -l)
   echo "slides: $slides  embedded fonts: $fonts"
-  if [ "$slides" != 15 ] || [ "$fonts" != 3 ]; then echo "FAIL: expected 15 slides and 3 fonts"; return 1; fi
+  if [ "$slides" != "$want" ] || [ "$fonts" != 3 ]; then echo "FAIL: expected $want slides and 3 fonts"; return 1; fi
   grep -q 'embedTrueTypeFonts="1"' x/ppt/presentation.xml || { echo "FAIL: embedTrueTypeFonts not set"; return 1; }
+  shopt -s nullglob
   for f in x/ppt/media/*.mp4 x/ppt/media/*.wav; do
     ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" | sed "s|^|${f##*/} |"
   done > media.txt
-  cat media.txt
+  shopt -u nullglob
+  if [ -s media.txt ]; then cat media.txt; else echo "media: none"; fi
   if grep -rlE '/home/|/tmp/|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' x --include='*.xml'; then
     echo "FAIL: path or email in the deck XML (files above)"; return 1; fi
   # Fallback-only fonts, so any Inter or JetBrains Mono in the PDF came from the deck itself.
