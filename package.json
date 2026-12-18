@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "media": "bash media.sh",
-    "build": "node build.js"
+    "build": "bun build.js"
   },
   "dependencies": {
     "jszip": "3.10.2",
