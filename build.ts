@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import PptxGenJS from "pptxgenjs";
-import { BG, DIM, FONT, LIGHT, PANEL, finish, gitShow, imageSize, tokens, ummitosRepo, wrap, type Row, type Theme } from "./lib";
+import { BG, DIM, FONT, LIGHT, PANEL, SYNTAX, finish, gitShow, imageSize, tokens, ummitosRepo, wrap, type Row, type Theme } from "./lib";
 import { REV, slides, type Slide } from "./slides";
 
 const THEME: Theme = { name: "UmmItOS", colors: {
@@ -80,7 +80,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     const lang = extname(file).slice(1), padX = 0.15, headH = 0.36;
     const layout = (size: number): Row<string>[] => {
       const max = Math.floor(((box.w - 2 * padX - 0.05) * 72) / (size * 0.602)) - 5;
-      return src.flatMap((l, i) => [...wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(from + i).padStart(4) + " ", LIGHT)]);
+      return src.flatMap((l, i) => [...wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(from + i).padStart(4) + " ", LIGHT, (c) => c === SYNTAX.string)]);
     };
     // Fewest rows at 16pt or more, then the largest size; under 16pt only when nothing fits at 16pt or more.
     const fit = (size: number) => { const rows = layout(size); return rows.length * size * 1.2 / 72 <= box.h - headH - 0.2 ? rows : undefined; };

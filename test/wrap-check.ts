@@ -4,13 +4,14 @@ import type { Row } from "../lib";
 
 export const LEN = 14;
 const PAD = -1; // the colour wrap() gives the indent it inserts
-export type Wrap = (line: string, colors: number[], max: number, number: string, pad: number) => Iterable<Row<number>>;
+// No colour here is a string's, so every space may be a break point; test/wrap.test.ts checks the string rule.
+export type Wrap = (line: string, colors: number[], max: number, number: string, pad: number, inString: (c: number) => boolean) => Iterable<Row<number>>;
 
 /* Null, or why wrap(l, max) breaks the promise. */
 export function verify(wrap: Wrap, l: string, max: number): string | null {
   const cap = 2 * l.length + 2, rows: Row<number>[] = [];
   try {
-    for (const row of wrap(l, Array.from(l, (_, i) => i), max, "  12 ", PAD)) {
+    for (const row of wrap(l, Array.from(l, (_, i) => i), max, "  12 ", PAD, () => false)) {
       if (rows.length >= cap) return `never ends (over ${cap} rows)`;
       rows.push(row);
     }

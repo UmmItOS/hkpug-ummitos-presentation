@@ -12,9 +12,9 @@ const load = (ts: string): Wrap => new Function(transpiler.transformSync(ts).rep
 
 const MUTANTS: [name: string, from: string, to: string][] = [
   ["the indent may fill the row (the old hang)", "Math.min(lead + 4, max - 1)", "lead + 4"],
-  ["drops a character at the cut", "rest.slice(k).trimStart()", "rest.slice(k + 1).trimStart()"],
+  ["drops a character at the cut", "rest.slice(t)", "rest.slice(t + 1)"],
   ["no hard cut when there is no space", "if (k <= lead + 4) k = max;", ""],
-  ["colours shifted by one", "rc.slice(rest.length - tail.length)", "rc.slice(rest.length - tail.length + 1)"],
+  ["colours shifted by one", "...rc.slice(t)]", "...rc.slice(t + 1)]"],
   ["cut at max+1", "rest.slice(0, k), colors: rc.slice(0, k)", "rest.slice(0, k + 1), colors: rc.slice(0, k + 1)"],
   ["no line number on the first row", "n = number;", 'n = "     ";'],
   ["indent one short of its colours", '" ".repeat(indent)', '" ".repeat(indent).slice(1)'],

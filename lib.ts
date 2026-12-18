@@ -51,19 +51,23 @@ export function tokens(line: string, lang: string): Token[] {
 /* Splits one source line (one colour per character in colors) into rows of at most max characters.
    Continuation rows get no line number and are indented 4 past the line's own indent, in colour pad,
    but never so far that the indent fills the row: a row must keep room to move the line on.
+   A space whose colour inString accepts belongs to a string: it is never a break point and never dropped.
    Checked by test/wrap.test.ts; keep it a top-level function that uses no outer name. */
-export function* wrap<C>(line: string, colors: C[], max: number, number: string, pad: C): Generator<Row<C>> {
+export function* wrap<C>(line: string, colors: C[], max: number, number: string, pad: C, inString: (c: C) => boolean): Generator<Row<C>> {
   const lead = line.search(/[^ ]|$/), indent = Math.min(lead + 4, max - 1);
   let rest = line, rc = colors, n = number;
+  const gap = (i: number) => rest[i] === " " && !inString(rc[i] as C);
   while (rest.length > max) {
-    let k = rest.lastIndexOf(" ", max);
+    let k = max;
+    while (k > lead + 4 && !gap(k)) k--;
     // No space to break at: cut after the last bracket, comma or dot rather than inside a name.
     if (k <= lead + 4) k = Math.max(...["(", ",", "."].map((c) => rest.lastIndexOf(c, max - 1) + 1));
     if (k <= lead + 4) k = max;
     yield { number: n, text: rest.slice(0, k), colors: rc.slice(0, k) };
-    const tail = rest.slice(k).trimStart();
-    rc = [...Array<C>(indent).fill(pad), ...rc.slice(rest.length - tail.length)];
-    rest = " ".repeat(indent) + tail;
+    let t = k;
+    while (gap(t)) t++; // the spaces at the cut are dropped
+    rc = [...Array<C>(indent).fill(pad), ...rc.slice(t)];
+    rest = " ".repeat(indent) + rest.slice(t);
     n = " ".repeat(number.length);
   }
   yield { number: n, text: rest, colors: rc };
