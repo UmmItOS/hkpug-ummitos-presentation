@@ -175,10 +175,23 @@ export function onePPr(xml: string): string {
   });
 }
 
+/* A picture named "Glass X" takes the outline of the shape named X on the same slide: pptxgenjs draws every picture as
+   a plain rectangle, so the frosted glass under a rounded card would show square corners past the card's edge. */
+export function roundGlass(xml: string): string {
+  const geom = (name: string) => xml.split("<p:sp>").find((sp) => sp.includes(`name="${name}"`))?.match(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/)?.[0];
+  return xml.replace(/<p:pic>[\s\S]*?<\/p:pic>/g, (pic) => {
+    const name = /name="Glass ([^"]*)"/.exec(pic)?.[1];
+    if (name === undefined) return pic;
+    const g = geom(name);
+    if (!g) throw new Error(`no shape named ${name} for its glass`);
+    return pic.replace(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/, g);
+  });
+}
+
 // pptxgenjs cannot set theme colours or embed fonts, and writes some paragraphs the schema rejects, so finish the saved file here.
 export async function finish(file: string, theme: Theme): Promise<void> {
   const zip = await JSZip.loadAsync(readFileSync(file)), part = "ppt/theme/theme1.xml";
-  for (const f of zip.file(/^ppt\/.*\.xml$/)) zip.file(f.name, onePPr(await f.async("string")));
+  for (const f of zip.file(/^ppt\/.*\.xml$/)) zip.file(f.name, roundGlass(onePPr(await f.async("string"))));
   const themeFile = zip.file(part);
   if (!themeFile) throw new Error("no " + part + " in the deck");
   const xml = await themeFile.async("string"), re = /<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/;

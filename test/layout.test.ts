@@ -47,9 +47,23 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
       if (s.kind === "cover") continue;
       const panel = box(shape(xml[i] ?? "", "Text panel")), text = box(shape(xml[i] ?? "", s.kind === "content" ? "Points" : "Caption"));
       const inside = text.x >= panel.x && text.x + text.w <= panel.x + panel.w;
-      const side = panel.x === 0 ? "left" : panel.x + panel.w >= cx - TOL ? "right" : "middle";
+      const side = panel.x + panel.w / 2 < cx / 2 ? "left" : "right";
       const small = s.kind === "picture" || points(xml[i] ?? "").size <= 28;
       expect({ title: s.title, inside, side, small }).toEqual({ title: s.title, inside: true, side: s.panel ?? "left", small: true });
+    }
+  });
+
+  // The glass is the slide's own picture, blurred: it must show the part of the screen right behind its card.
+  test("each glass card shows the part of the screen behind it, with the card's corners", async () => {
+    const [cx = 0, cy = 0] = (/<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
+    for (const x of xml) for (const [, name] of x.matchAll(/name="Glass ([^"]*)"/g)) {
+      const pic = shape(x, "Glass " + name), card = box(shape(x, name ?? "")), at = box(pic);
+      const [l = 0, r = 0, t = 0, b = 0] = ["l", "r", "t", "b"].map((k) => Number(new RegExp(`<a:srcRect\\b[^>]*\\b${k}="(\\d+)"`).exec(pic)?.[1] ?? 0) / 100000);
+      const near = (a: number, e: number) => Math.abs(a - e) < 0.002;
+      expect({ name, sameBox: at.x === card.x && at.y === card.y && at.w === card.w && at.h === card.h,
+        lines: near(l, card.x / cx) && near(r, 1 - (card.x + card.w) / cx) && near(t, card.y / cy) && near(b, 1 - (card.y + card.h) / cy),
+        round: /prst="roundRect"/.test(pic) })
+        .toEqual({ name, sameBox: true, lines: true, round: true });
     }
   });
 
@@ -70,9 +84,9 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
       const scrim = box(shape(xml[i] ?? "", "Title scrim"));
       const layout = (await deck.part(await related(deck, order[i]?.part ?? "", { type: "slideLayout" }))).split("<p:sp>");
       const ph = (type: string) => box(layout.find((sp) => new RegExp(`<p:ph\\b[^>]*\\btype="${type}"`).test(sp)) ?? "");
-      const inside = (b: ReturnType<typeof box>) => b.y >= scrim.y && b.y + b.h <= cy;
-      expect({ logoClear: scrim.y >= 5.32 * IN, toBottom: scrim.y + scrim.h >= cy, title: inside(ph("title")), subtitle: inside(ph("body")) })
-        .toEqual({ logoClear: true, toBottom: true, title: true, subtitle: true });
+      const inside = (b: ReturnType<typeof box>) => b.y >= scrim.y && b.y + b.h <= scrim.y + scrim.h;
+      expect({ logoClear: scrim.y >= 5.32 * IN, onSlide: scrim.y + scrim.h <= cy, title: inside(ph("title")), subtitle: inside(ph("body")) })
+        .toEqual({ logoClear: true, onSlide: true, title: true, subtitle: true });
     }
   });
 

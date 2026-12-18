@@ -12,7 +12,11 @@ const THEME: Theme = { name: "UmmItOS", colors: {
   hlink: "B27AF5", folHlink: "CCA5FE" }, eastAsian: "Noto Sans CJK HK" };
 
 // Slide geometry in inches. Every slide is a full-screen picture; the title and points sit on a dark panel at its left.
-const W = 13.333, H = 7.5, M = 0.6, SCRIM = 5.45, PANEL_W = 6, TEXT_W = PANEL_W - M - 0.35, POINTS_Y = 1.9;
+const W = 13.333, H = 7.5, M = 0.6, SCRIM = 5.45, POINTS_Y = 2.0;
+// The text sits on a frosted-glass card floating over the screen, inset from the slide's edge, on the left or right.
+const EDGE = 0.3, PAD = 0.3, CARD_W = 5.6, TEXT_W = CARD_W - 2 * PAD;
+const cardX = (side: Side) => (side === "right" ? W - EDGE - CARD_W : EDGE);
+const CODE_X = EDGE + CARD_W + 0.3, GLASS_R = 0.22;
 const master = (side: Side) => (side === "right" ? "CONTENT_RIGHT" : "CONTENT");
 const asset = (f: string) => join(import.meta.dir, "assets", f);
 
@@ -42,7 +46,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   // One master per side of the text panel, so the title placeholder sits on the panel.
   for (const side of ["left", "right"] as const)
     pres.defineSlideMaster({ title: master(side), background: { color: BG }, objects: [
-      { placeholder: { options: { name: "title", type: "title", x: (side === "right" ? W - PANEL_W : 0) + M, y: 0.45, w: TEXT_W, h: 1.3, fontSize: 28, bold: true, color: LIGHT, align: "left", valign: "top", margin: 0 }, text: "" } } ],
+      { placeholder: { options: { name: "title", type: "title", x: cardX(side) + PAD, y: 0.6, w: TEXT_W, h: 1.3, fontSize: 28, bold: true, color: LIGHT, align: "left", valign: "top", margin: 0 }, text: "" } } ],
       slideNumber: { x: 12.18, y: 7.05, w: 0.55, h: 0.28, fontSize: 10, color: DIM, align: "right" } });
 
   type S = PptxGenJS.Slide;
@@ -58,12 +62,19 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     s.addImage({ path: asset(file), x: 0, y: 0, w: iw * k, h: ih * k, sizing: { type: "cover", w: W, h: H }, altText: alt, objectName: "Image " + file });
   };
   // The picture under its title and points: dimmed on the left only, so the rest of the screen stays bright.
+  // Frosted glass: the blurred, dimmed copy of the slide's picture (stills/blur.sh), cropped to the card so it lines up
+  // with the screen behind it, under a faint edge. finish() rounds its corners.
+  const glass = (s: S, shot: string, b: Box, name: string, tint?: PptxGenJS.ShapeFillProps) => {
+    const blur = join(import.meta.dir, "assets", "blur", shot.replace(/\.\w+$/, ".jpg"));
+    s.addImage({ path: blur, x: b.x, y: b.y, w: W, h: H, sizing: { type: "crop", x: b.x, y: b.y, w: b.w, h: b.h }, altText: "Decorative: the picture behind, blurred", objectName: "Glass " + name });
+    s.addShape(SH.roundRect, { ...b, rectRadius: GLASS_R, fill: tint ?? { type: "none" }, line: { color: "FFFFFF", transparency: 78, width: 1 }, objectName: name });
+  };
   const full = (d: { section: string; title: string; shot: string; alt: string; panel?: Side; notes: string }) => {
-    const side = d.panel ?? "left", s = slide(master(side), d.section, d.notes), x0 = side === "right" ? W - PANEL_W : 0;
+    const side = d.panel ?? "left", s = slide(master(side), d.section, d.notes), x0 = cardX(side);
     bleed(s, d.shot, d.alt);
-    s.addShape(SH.rect, { x: x0, y: 0, w: PANEL_W, h: H, fill: { color: BG, transparency: 12 }, objectName: "Text panel" });
+    glass(s, d.shot, { x: x0, y: EDGE, w: CARD_W, h: H - 2 * EDGE }, "Text panel");
     s.addText(d.title, { placeholder: "title", ...zh(d.title) });
-    return { s, x: x0 + M };
+    return { s, x: x0 + PAD };
   };
 
   // Sections run in slide order; a cover opens its own, named after its title.
@@ -80,7 +91,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   };
 
   /* Exact lines from..to of file at REV, dedented, wrapped only where too long, in a panel at the top of box. */
-  function code(s: S, file: string, from: number, to: number, box: Box) {
+  function code(s: S, shot: string, file: string, from: number, to: number, box: Box) {
     const all = gitShow(repo, REV, file);
     if (from < 1 || to < from || to > all.length) throw new Error(`${file}:${from}-${to} is not inside its ${all.length} lines`);
     let src = all.slice(from - 1, to).map((l) => l.replace(/\t/g, "    "));
@@ -101,7 +112,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     if (!best) throw new Error(`${file}:${from}-${to} does not fit at 12pt (${layout(12).length} rows)`);
     const { size, rows } = best, lineH = size * 1.2 / 72, h = headH + 0.2 + rows.length * lineH;
     const label = `${file}:${from === to ? from : from + "-" + to}`;
-    s.addShape(SH.roundRect, { ...box, h, rectRadius: 0.08, fill: { color: PANEL }, line: { color: "accent6", width: 0.75 }, objectName: `Code panel ${file}:${from}` });
+    glass(s, shot, { ...box, h }, `Code panel ${file}:${from}`, { color: PANEL, transparency: 35 });
     T(s, label, { x: box.x + padX, y: box.y + 0.06, w: box.w - 2 * padX, h: headH - 0.06, fontSize: 16, bold: true, color: "accent2", valign: "middle", objectName: `Code source ${file}:${from}` });
     const runs: PptxGenJS.TextProps[] = [];
     rows.forEach(({ number, text, colors }, r) => {
@@ -122,22 +133,22 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         const s = slide("COVER", d.title, d.notes);
         bleed(s, d.shot, d.alt);
         // Below the cover's logo (its base is 5.32in down), behind the title and subtitle.
-        s.addShape(SH.rect, { x: 0, y: SCRIM, w: W, h: H - SCRIM, fill: { color: BG, transparency: 25 }, objectName: "Title scrim" });
+        glass(s, d.shot, { x: EDGE, y: SCRIM, w: 9.8, h: H - SCRIM - EDGE }, "Title scrim");
         s.addText(d.title, { placeholder: "title", ...zh(d.title) });
         s.addText(d.subtitle, { placeholder: "body", ...zh(d.subtitle) });
         return;
       }
       case "content": {
-        const { s, x } = full(d), h = H - POINTS_Y - 0.6, size = pointsSize(d.points, TEXT_W, h, 28);
+        const { s, x } = full(d), h = H - EDGE - PAD - POINTS_Y, size = pointsSize(d.points, TEXT_W, h, 28);
         T(s, d.points.map((p, i) => ({ text: p, options: { bullet: { indent: 24 }, breakLine: i < d.points.length - 1 } })),
           { x, y: POINTS_Y, w: TEXT_W, h, fontSize: size, paraSpaceAfter: size * 0.6, objectName: "Points" });
         if (d.code && d.panel === "right") throw new Error(`${d.title}: code sits right of the points, so its panel must be left`);
-        if (d.code) code(s, d.code.file, d.code.from, d.code.to, { x: PANEL_W + 0.35, y: 0.9, w: W - PANEL_W - 0.35 - M, h: H - 1.5 });
+        if (d.code) code(s, d.shot, d.code.file, d.code.from, d.code.to, { x: CODE_X, y: 0.9, w: W - CODE_X - EDGE, h: H - 1.5 });
         return;
       }
       case "picture": {
         const { s, x } = full(d);
-        T(s, d.caption, { x, y: POINTS_Y, w: TEXT_W, h: H - POINTS_Y - 0.6, fontSize: 28, objectName: "Caption" });
+        T(s, d.caption, { x, y: POINTS_Y, w: TEXT_W, h: H - EDGE - PAD - POINTS_Y, fontSize: 28, objectName: "Caption" });
         return;
       }
       default: {

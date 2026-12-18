@@ -76,3 +76,5 @@ for row in "${STILLS[@]}"; do
   magick "$RAW/$name.png" -resize 1920x "${geom[@]}" -strip -quality 88 "$DECK/assets/$name.jpg"
   echo "assets/$name.jpg $(magick identify -format %wx%h "$DECK/assets/$name.jpg")"
 done
+
+"$DECK/stills/blur.sh"
