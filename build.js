@@ -1,4 +1,4 @@
-// Builds ummitos-how-it-works.pptx: npm install && npm run media && npm run build
+// Builds ummitos-how-it-works.pptx: bun install && bun run media && bun run build
 // Needs the UmmItOS and Video repos beside this one, or UMMITOS_ROOT set to their parent folder.
 const fs = require("fs"), path = require("path");
 const { execFileSync } = require("child_process");
@@ -8,7 +8,7 @@ const ROOT = process.env.UMMITOS_ROOT || path.join(__dirname, "..");
 const OUT = path.join(__dirname, "ummitos-how-it-works.pptx");
 const m = (f) => path.join(__dirname, f === "menu.png" ? "assets" : "media", f);
 // Code is read from these commits, so the line numbers on the slides stay right when the repos move on.
-const REV = { UmmItOS: "87796f5", Video: "bcc1b78" };
+const REV = { UmmItOS: "87796f5", Video: "6cc61c4" };
 // Both families are embedded in the deck. SF Pro, the shell's own font, cannot be: Apple's licence restricts it.
 const FONT = { head: "Inter", body: "Inter", mono: "JetBrains Mono" };
 const EMBED = [
