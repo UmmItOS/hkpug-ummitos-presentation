@@ -8,7 +8,7 @@ import { box, buildDeck, related, shape, slideOrder, type Deck } from "./pptx";
 // Positions are rounded to whole EMUs, so an edge at the slide's edge can fall a few short of it.
 const TOL = 914400 / 100;
 const content = (title: string, points: string[], more: Partial<Extract<Slide, { kind: "content" }>> = {}): Slide =>
-  ({ kind: "content", section: "A", title, points, shot: "backdrop.jpg", alt: "a", notes: "n", ...more });
+  ({ kind: "content", section: "A", title, points, shot: "desktop.jpg", alt: "a", notes: "n", ...more });
 const POINTS = content("Points beside the screen", ["Packages, AMD GPU, laptop, zsh", "One failed step stops the rest"]);
 const PORTRAIT = content("A portrait picture keeps its shape", ["One point"], { shot: "menu.png" });
 const CODE = content("Points beside code", ["One point"], { code: { file: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 } });

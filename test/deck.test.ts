@@ -11,8 +11,8 @@ import { linesOf, show } from "./git";
 // Every layout slides.ts may not use yet: a portrait picture, the panel on the right, and code long enough to wrap.
 const FIXTURE: Slide[] = [
   { kind: "content", section: "A", title: "A portrait picture", points: ["One point", "Two points"], shot: "menu.png", alt: "menu", notes: "n" },
-  { kind: "content", section: "A", title: "Points on the right", points: ["Only points here"], shot: "backdrop.jpg", alt: "a", notes: "n" },
-  { kind: "content", section: "B", title: "Code that wraps", points: ["Long shell lines"], shot: "backdrop.jpg", alt: "a", code: { file: "configs/quickshell/shell.qml", from: 40, to: 45 }, notes: "n" },
+  { kind: "content", section: "A", title: "Points on the right", points: ["Only points here"], shot: "desktop.jpg", alt: "a", notes: "n" },
+  { kind: "content", section: "B", title: "Code that wraps", points: ["Long shell lines"], shot: "desktop.jpg", alt: "a", code: { file: "configs/quickshell/shell.qml", from: 40, to: 45 }, notes: "n" },
   { kind: "picture", section: "B", title: "A picture", shot: "menu.png", alt: "menu", caption: "A caption", notes: "n" },
 ];
 

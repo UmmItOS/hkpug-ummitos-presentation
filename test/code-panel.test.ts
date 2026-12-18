@@ -7,7 +7,7 @@ import { box, buildDeck, paragraphs, shape, slideOrder, type Box, type Deck } fr
 
 const EMU_PER_PT = 12700;
 const code = (file: string, from: number, to: number): Extract<Slide, { kind: "content" }> =>
-  ({ kind: "content", section: "A", title: `${file}:${from}-${to}`, points: ["A point"], shot: "backdrop.jpg", alt: "a", code: { file, from, to }, notes: "n" });
+  ({ kind: "content", section: "A", title: `${file}:${from}-${to}`, points: ["A point"], shot: "desktop.jpg", alt: "a", code: { file, from, to }, notes: "n" });
 
 // Each range lands one case of the size rule, as measured at REV 54d43e8 in the 7.03 in code card under the screen.
 const SHORT = code("configs/quickshell/shell.qml", 47, 51); // 5 lines of at most 29 characters
