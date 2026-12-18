@@ -77,9 +77,11 @@ export const slides: Slide[] = [
 
   { kind: "content", section: "About these pictures", title: "Every picture here was code",
     points: ["No screen capture behind any picture", "React redraws the shell's surfaces", "Remotion renders each frame headless", "The bar clock is the film's timecode"],
+    visual: { shot: "timecode.jpg", alt: "The bar's clock reading 00:01:51, the film's own time, above the UmmItOS logo" },
     notes: "The pictures in this talk are stills drawn by the UmmItOS film's code (UmmItOS/Video, commit c5e3aa2): its screen-only WebClip and FastfetchStill components. src/film/ui*.tsx rebuild the surfaces from configs/quickshell, motion.ts copies Theme.qml's durations and curves, and Remotion renders each frame in a headless browser. An earlier cut recorded the real screen with wl-screenrec (scripts/record.sh); the film replaced it. The film was drawn against older shell versions, so a surface can differ in detail from v1.13.0. For this talk every still uses UmmItOS.png, the film's opening wallpaper, and hides the pointer; stills/ in this repo makes them again." },
 
   { kind: "content", section: "Try it", title: "Try it live, then update by release tag",
     points: ["github.com/UmmItOS/UmmItOS", "The live ISO boots into the desktop", "No installer on it, on purpose", "Your clone updates to the newest vX.Y.Z tag"],
+    visual: { shot: "update.jpg", alt: "The update started from the bar: pacman and AUR finished, oh-my-zsh running" },
     notes: "The repo is github.com/UmmItOS/UmmItOS (setup.sh:65), with every version on its releases page. The live ISO starts straight into Hyprland and the shell and installs nothing (iso/README.md:3,17); iso/build.sh builds it with mkarchiso in a container, AUR packages included. A user's clone updates to the newest release tag through release.sh update; a developer's branch keeps git pull --ff-only (settings/UpdatePage.qml:157)." },
 ];

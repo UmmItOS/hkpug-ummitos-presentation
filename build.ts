@@ -27,9 +27,9 @@ function fitImage(file: string, box: Box): Box {
   return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
 }
 
-/* Points as bullets, at the largest size from 28 down to 24pt whose estimated height fits the box. */
-function pointsSize(points: string[], w: number, h: number): number {
-  for (let size = 28; size >= 24; size--) {
+/* Points as bullets, at the largest size from top down to 24pt whose estimated height fits the box. */
+function pointsSize(points: string[], w: number, h: number, top: number): number {
+  for (let size = top; size >= 24; size--) {
     const perLine = Math.floor(((w - 0.45) * 72) / (size * 0.56));
     const lines = points.reduce((n, p) => n + Math.ceil(p.length / perLine), 0);
     if (lines * size * 1.2 / 72 + (points.length - 1) * size * 0.6 / 72 <= h) return size;
@@ -124,13 +124,14 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         const s = slide("CONTENT", d.section, d.notes);
         s.addText(d.title, { placeholder: "title" });
         const w = !d.visual ? CW : "code" in d.visual ? CODE_POINTS_W : POINTS_W;
-        const size = pointsSize(d.points, w, BODY_H);
+        // Alone, points start larger and sit in the middle of the body; beside a visual they start at 28pt, at its top.
+        const size = pointsSize(d.points, w, BODY_H, d.visual ? 28 : 36);
         T(s, d.points.map((p, i) => ({ text: p, options: { bullet: { indent: 24 }, breakLine: i < d.points.length - 1 } })),
-          { x: M, y: TOP, w, h: BODY_H, fontSize: size, paraSpaceAfter: size * 0.6, objectName: "Points" });
+          { x: M, y: TOP, w, h: BODY_H, fontSize: size, paraSpaceAfter: size * 0.6, valign: d.visual ? "top" : "middle", objectName: "Points" });
         const box = { x: M + w + GAP, y: TOP, w: CW - w - GAP, h: BODY_H };
         if (!d.visual) return;
         if ("code" in d.visual) code(s, d.visual.code, d.visual.from, d.visual.to, box);
-        else pic(s, d.visual.shot, d.visual.alt, box);
+        else pic(s, d.visual.shot, d.visual.alt, { ...fitImage(d.visual.shot, box), y: box.y }); // top-aligned with the points
         return;
       }
       case "picture": {
