@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# QR codes for the author's site on one 2560x1440 picture, over a blur of the desktop: assets/links.jpg and its blur.
+# QR codes on one 2560x1440 picture, over a blur of the desktop: assets/$OUT.jpg (default links) and its blur.
 #   stills/qr.sh [URL LABEL]...      default: https://lamkin.me lamkin.me; NOTE=text is written small under the last label
-#                                   (default: ummit.dev is the same site, a CNAME)
+#                                   (default: ummit.dev is the same site, a CNAME). OUT=name picks the file.
+#   OUT=slido NOTE='or slido.com #1438 610' stills/qr.sh https://app.sli.do/event/ID 'Ask a question'
 # The QR codes come from the qrcode package, pinned, fetched by bunx into a temporary folder (nothing enters this repo).
 set -euo pipefail
 deck=$(cd "$(dirname "$0")/.." && pwd)
 args=("$@"); ((${#args[@]})) || args=(https://lamkin.me lamkin.me)
-note=${NOTE-ummit.dev is the same site, a CNAME}
+note=${NOTE-ummit.dev is the same site, a CNAME}; out=${OUT:-links}
 ((${#args[@]} % 2 == 0)) || { echo "qr: give URL LABEL pairs" >&2; exit 2; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 font=$(fc-match "sans:bold" file | sed 's/^:file=//')
@@ -21,5 +22,5 @@ for ((i = 0; i < n; i++)); do
     ${note:+-pointsize 54 -fill "#c9c3e6" -annotate +0+40 "$note"} "$work/card$i.png"
   cmd+=("$work/card$i.png" -geometry "+$((x + i * (cardw + gap)))+90" -composite)
 done
-"${cmd[@]}" -strip -quality 90 "$deck/assets/links.jpg"
+"${cmd[@]}" -strip -quality 90 "$deck/assets/$out.jpg"
 "$deck/stills/blur.sh" | tail -1

@@ -107,4 +107,8 @@ export const slides: Slide[] = [
     points: ["github.com/UmmItOS/UmmItOS", "The live ISO boots into the desktop", "No installer on it, on purpose", "Your clone updates to the newest vX.Y.Z tag"],
     shot: "live-iso.jpg", alt: "The live ISO booted in QEMU: the Ridge wallpaper, the bar, no installer",
     notes: "The repo is github.com/UmmItOS/UmmItOS (setup.sh:65), with every version on its releases page. The live ISO starts straight into Hyprland and the shell and installs nothing (iso/README.md:3,17); iso/build.sh builds it with mkarchiso in a container, AUR packages included. The picture is the ISO booted in QEMU by UmmItOS's own iso-test (2026-12-17). A user's clone updates to the newest release tag through release.sh update; a developer's branch keeps git pull --ff-only (settings/UpdatePage.qml:157)." },
+  { kind: "content", section: "Questions", title: "Ask me anything",
+    points: ["Scan the QR code", "Or open slido.com and enter #1438 610", "Ask now, or any time during the talk"],
+    shot: "slido.jpg", alt: "QR code to ask questions on Slido, with the join code 1438 610",
+    notes: "Questions go through Slido, so people can ask without speaking up. The QR code opens the event page (app.sli.do/event/fg4YJrJVPG6PsXzrWV5WzJ). The join code is 1438 610 at slido.com. stills/qr.sh makes the picture." },
 ];
