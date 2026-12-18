@@ -9,11 +9,11 @@ import { box, buildDeck, decode, paragraphs, related, shape, slideOrder, type De
 // Two covers, a tall picture to crop, sections that change, and notes with characters XML must escape.
 const FIXTURE: Slide[] = [
   { kind: "cover", title: "Opening", subtitle: "s", shot: "menu.png", alt: "a tall picture", notes: `Say "hi" & <wave>; it's 1:1` },
-  { kind: "content", section: "A", title: "One", points: ["p"], notes: "Notes for one" },
-  { kind: "content", section: "A", title: "Two", points: ["p"], notes: "Notes for two" },
+  { kind: "content", section: "A", title: "One", points: ["p"], shot: "menu.png", alt: "a", notes: "Notes for one" },
+  { kind: "content", section: "A", title: "Two", points: ["p"], shot: "menu.png", alt: "a", notes: "Notes for two" },
   { kind: "picture", section: "B", title: "Three", shot: "menu.png", alt: "a", caption: "c", notes: "Notes for three" },
   { kind: "cover", title: "Closing", subtitle: "s", shot: "menu.png", alt: "a", notes: "Notes for the closing" },
-  { kind: "content", section: "C", title: "Four", points: ["p"], notes: "Notes for four" },
+  { kind: "content", section: "C", title: "Four", points: ["p"], shot: "menu.png", alt: "a", notes: "Notes for four" },
 ];
 
 describe.each([["slides.ts", slides], ["the parts fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
@@ -74,6 +74,6 @@ describe.each([["slides.ts", slides], ["the parts fixture", FIXTURE]] as const)(
 });
 
 test("a section that comes back after another stops the build", async () => {
-  const at = (section: string, title: string): Slide => ({ kind: "content", section, title, points: ["p"], notes: "n" });
+  const at = (section: string, title: string): Slide => ({ kind: "content", section, title, points: ["p"], shot: "menu.png", alt: "a", notes: "n" });
   await expect(buildDeck([at("A", "1"), at("B", "2"), at("A", "3")])).rejects.toThrow(/comes back/);
 });

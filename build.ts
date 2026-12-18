@@ -4,28 +4,20 @@ import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import PptxGenJS from "pptxgenjs";
 import { BG, DIM, FONT, LIGHT, PANEL, SYNTAX, finish, gitShow, imageSize, tokens, ummitosRepo, wrap, type Row, type Theme } from "./lib";
-import { REV, slides, type Slide } from "./slides";
+import { REV, slides, type Side, type Slide } from "./slides";
 
 const THEME: Theme = { name: "UmmItOS", colors: {
   dk1: "0B0A14", lt1: "E8E8F0", dk2: "1A1730", lt2: "A9A9C0",
   accent1: "5003C0", accent2: "B27AF5", accent3: "6BDF9A", accent4: "FFC46B", accent5: "FF6B6B", accent6: "7C3AED",
   hlink: "B27AF5", folHlink: "CCA5FE" }, eastAsian: "Noto Sans CJK HK" };
 
-// Slide geometry in inches: margins, the title band, and the body area below it.
-const W = 13.333, H = 7.5, M = 0.6, CW = W - 2 * M, TOP = 1.4, BODY_H = 6.95 - TOP, SCRIM = 5.45;
-// Points take less width beside code, so the code panel can use a readable size.
-const POINTS_W = 5.6, CODE_POINTS_W = 4.4, GAP = 0.4;
+// Slide geometry in inches. Every slide is a full-screen picture; the title and points sit on a dark panel at its left.
+const W = 13.333, H = 7.5, M = 0.6, SCRIM = 5.45, PANEL_W = 6, TEXT_W = PANEL_W - M - 0.35, POINTS_Y = 1.9;
+const master = (side: Side) => (side === "right" ? "CONTENT_RIGHT" : "CONTENT");
 const asset = (f: string) => join(import.meta.dir, "assets", f);
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Panel = { label: string; size: number; rows: number };
-
-/* The largest size, with its aspect kept, that fits inside box, centred in it. */
-function fitImage(file: string, box: Box): Box {
-  const { w: iw, h: ih } = imageSize(readFileSync(asset(file)));
-  const k = Math.min(box.w / iw, box.h / ih), w = iw * k, h = ih * k;
-  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
-}
 
 /* Points as bullets, at the largest size from top down to 24pt whose estimated height fits the box. */
 function pointsSize(points: string[], w: number, h: number, top: number): number {
@@ -47,9 +39,11 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   pres.defineSlideMaster({ title: "COVER", background: { color: BG }, objects: [
     { placeholder: { options: { name: "title", type: "title", x: M, y: 5.55, w: 9, h: 0.95, fontSize: 54, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } },
     { placeholder: { options: { name: "body", type: "body", x: M, y: 6.55, w: 9, h: 0.5, fontSize: 24, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ] });
-  pres.defineSlideMaster({ title: "CONTENT", background: { color: BG }, objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: CW, h: 0.75, fontSize: 36, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ],
-    slideNumber: { x: 12.18, y: 7.05, w: 0.55, h: 0.28, fontSize: 10, color: DIM, align: "right" } });
+  // One master per side of the text panel, so the title placeholder sits on the panel.
+  for (const side of ["left", "right"] as const)
+    pres.defineSlideMaster({ title: master(side), background: { color: BG }, objects: [
+      { placeholder: { options: { name: "title", type: "title", x: (side === "right" ? W - PANEL_W : 0) + M, y: 0.45, w: TEXT_W, h: 1.3, fontSize: 28, bold: true, color: LIGHT, align: "left", valign: "top", margin: 0 }, text: "" } } ],
+      slideNumber: { x: 12.18, y: 7.05, w: 0.55, h: 0.28, fontSize: 10, color: DIM, align: "right" } });
 
   type S = PptxGenJS.Slide;
   // Han text is tagged Hong Kong Chinese, so PowerPoint and LibreOffice pick a Traditional face, not a Simplified one.
@@ -57,18 +51,30 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   const T = (s: S, text: string | PptxGenJS.TextProps[], o: PptxGenJS.TextPropsOptions) =>
     s.addText(typeof text === "string" ? text : text.map((r) => ({ ...r, options: { ...r.options, ...zh(r.text ?? "") } })),
       { isTextBox: true, margin: 0, color: LIGHT, fontSize: 16, valign: "top", ...o, ...(typeof text === "string" ? zh(text) : {}) });
-  const pic = (s: S, file: string, alt: string, box: Box) =>
-    s.addImage({ path: asset(file), ...fitImage(file, box), altText: alt, objectName: "Image " + file });
+  // Full-bleed: scaled to cover the slide, aspect kept, the overflow cropped.
+  const bleed = (s: S, file: string, alt: string) => {
+    const { w: iw, h: ih } = imageSize(readFileSync(asset(file)));
+    const k = Math.max(W / iw, H / ih);
+    s.addImage({ path: asset(file), x: 0, y: 0, w: iw * k, h: ih * k, sizing: { type: "cover", w: W, h: H }, altText: alt, objectName: "Image " + file });
+  };
+  // The picture under its title and points: dimmed on the left only, so the rest of the screen stays bright.
+  const full = (d: { section: string; title: string; shot: string; alt: string; panel?: Side; notes: string }) => {
+    const side = d.panel ?? "left", s = slide(master(side), d.section, d.notes), x0 = side === "right" ? W - PANEL_W : 0;
+    bleed(s, d.shot, d.alt);
+    s.addShape(SH.rect, { x: x0, y: 0, w: PANEL_W, h: H, fill: { color: BG, transparency: 12 }, objectName: "Text panel" });
+    s.addText(d.title, { placeholder: "title", ...zh(d.title) });
+    return { s, x: x0 + M };
+  };
 
   // Sections run in slide order; a cover opens its own, named after its title.
   const sections: string[] = [];
-  const slide = (master: "COVER" | "CONTENT", section: string, notes: string) => {
+  const slide = (name: string, section: string, notes: string) => {
     if (sections.at(-1) !== section) {
       if (sections.includes(section)) throw new Error(`section "${section}" comes back after another section`);
       sections.push(section);
       pres.addSection({ title: section });
     }
-    const s = pres.addSlide({ masterName: master, sectionTitle: section });
+    const s = pres.addSlide({ masterName: name, sectionTitle: section });
     s.addNotes(notes);
     return s;
   };
@@ -114,10 +120,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     switch (d.kind) {
       case "cover": {
         const s = slide("COVER", d.title, d.notes);
-        // Full-bleed: scaled to cover the slide, aspect kept, the overflow cropped.
-        const { w: iw, h: ih } = imageSize(readFileSync(asset(d.shot)));
-        const k = Math.max(W / iw, H / ih);
-        s.addImage({ path: asset(d.shot), x: 0, y: 0, w: iw * k, h: ih * k, sizing: { type: "cover", w: W, h: H }, altText: d.alt, objectName: "Image " + d.shot });
+        bleed(s, d.shot, d.alt);
         // Below the cover's logo (its base is 5.32in down), behind the title and subtitle.
         s.addShape(SH.rect, { x: 0, y: SCRIM, w: W, h: H - SCRIM, fill: { color: BG, transparency: 25 }, objectName: "Title scrim" });
         s.addText(d.title, { placeholder: "title", ...zh(d.title) });
@@ -125,35 +128,16 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         return;
       }
       case "content": {
-        const s = slide("CONTENT", d.section, d.notes);
-        s.addText(d.title, { placeholder: "title", ...zh(d.title) });
-        const w = !d.visual ? CW : "code" in d.visual ? CODE_POINTS_W : POINTS_W;
-        // Alone, points start larger and sit in the middle of the body; beside a visual they start at 28pt, at its top.
-        const size = pointsSize(d.points, w, BODY_H, d.visual ? 28 : 36);
+        const { s, x } = full(d), h = H - POINTS_Y - 0.6, size = pointsSize(d.points, TEXT_W, h, 28);
         T(s, d.points.map((p, i) => ({ text: p, options: { bullet: { indent: 24 }, breakLine: i < d.points.length - 1 } })),
-          { x: M, y: TOP, w, h: BODY_H, fontSize: size, paraSpaceAfter: size * 0.6, valign: d.visual ? "top" : "middle", objectName: "Points" });
-        const box = { x: M + w + GAP, y: TOP, w: CW - w - GAP, h: BODY_H };
-        if (!d.visual) return;
-        if ("code" in d.visual) code(s, d.visual.code, d.visual.from, d.visual.to, box);
-        else pic(s, d.visual.shot, d.visual.alt, { ...fitImage(d.visual.shot, box), y: box.y }); // top-aligned with the points
+          { x, y: POINTS_Y, w: TEXT_W, h, fontSize: size, paraSpaceAfter: size * 0.6, objectName: "Points" });
+        if (d.code && d.panel === "right") throw new Error(`${d.title}: code sits right of the points, so its panel must be left`);
+        if (d.code) code(s, d.code.file, d.code.from, d.code.to, { x: PANEL_W + 0.35, y: 0.9, w: W - PANEL_W - 0.35 - M, h: H - 1.5 });
         return;
       }
       case "picture": {
-        const s = slide("CONTENT", d.section, d.notes);
-        s.addText(d.title, { placeholder: "title", ...zh(d.title) });
-        // Caption beside a tall picture, below a wide one: whichever leaves the picture larger.
-        const capW = 3.6, capH = 0.8;
-        const beside = fitImage(d.shot, { x: 0, y: TOP, w: CW - capW - GAP, h: BODY_H });
-        const below = fitImage(d.shot, { x: M, y: TOP, w: CW, h: BODY_H - capH - 0.2 });
-        const cap = { fontSize: 20, color: DIM, objectName: "Caption" };
-        if (beside.w * beside.h >= below.w * below.h) {
-          const x = M + (CW - beside.w - GAP - capW) / 2;
-          pic(s, d.shot, d.alt, { ...beside, x });
-          T(s, d.caption, { ...cap, x: x + beside.w + GAP, y: TOP, w: capW, h: BODY_H, valign: "middle" });
-        } else {
-          pic(s, d.shot, d.alt, { ...below, y: TOP });
-          T(s, d.caption, { ...cap, x: M, y: TOP + below.h + 0.2, w: CW, h: capH, align: "center" });
-        }
+        const { s, x } = full(d);
+        T(s, d.caption, { x, y: POINTS_Y, w: TEXT_W, h: H - POINTS_Y - 0.6, fontSize: 28, objectName: "Caption" });
         return;
       }
       default: {

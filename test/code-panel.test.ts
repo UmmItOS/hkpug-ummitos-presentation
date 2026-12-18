@@ -7,11 +7,11 @@ import { box, buildDeck, paragraphs, shape, slideOrder, type Box, type Deck } fr
 
 const EMU_PER_PT = 12700;
 const code = (file: string, from: number, to: number): Extract<Slide, { kind: "content" }> =>
-  ({ kind: "content", section: "A", title: `${file}:${from}-${to}`, points: ["A point"], visual: { code: file, from, to }, notes: "n" });
+  ({ kind: "content", section: "A", title: `${file}:${from}-${to}`, points: ["A point"], shot: "backdrop.jpg", alt: "a", code: { file, from, to }, notes: "n" });
 
-// Each range lands one case of the size rule, as measured at REV 54d43e8 in the 7.33 in panel beside points.
+// Each range lands one case of the size rule, as measured at REV 54d43e8 in the 6.38 in panel beside the text panel.
 const SHORT = code("configs/quickshell/shell.qml", 47, 51); // 5 lines of at most 29 characters
-const WIDE = code("configs/quickshell/displays/Displays.qml", 215, 217); // a 40-character line: with its number, wider than the panel at 20pt
+const WIDE = code("configs/quickshell/displays/Displays.qml", 60, 62); // a 36-character line: with its number, wider than the panel at 20pt
 const LONG = code("configs/quickshell/shell.qml", 40, 45); // shell lines up to 103 characters wrap at every size
 const TALL = code("configs/quickshell/shell.qml", 4, 24); // 21 short imports: too tall for the body at 16pt
 const TOO_TALL = code("configs/quickshell/shell.qml", 4, 30); // 27 short imports: too tall even at 12pt
@@ -32,8 +32,8 @@ type Seen = { label: string; size: number; rows: string[]; rowH: number; panel: 
 async function codePanels(deck: Deck, list: readonly Slide[]): Promise<Seen[]> {
   const order = await slideOrder(deck), seen: Seen[] = [];
   for (const [i, s] of list.entries()) {
-    if (s.kind !== "content" || !s.visual || !("code" in s.visual)) continue;
-    const { code: file, from, to } = s.visual, xml = await deck.part(order[i]?.part ?? "");
+    if (s.kind !== "content" || !s.code) continue;
+    const { file, from, to } = s.code, xml = await deck.part(order[i]?.part ?? "");
     const text = shape(xml, `Code ${file}:${from}-${to}`);
     const sizes = [...new Set([...text.matchAll(/<a:rPr\b[^>]* sz="(\d+)"/g)].map(([, sz]) => Number(sz) / 100))];
     if (sizes.length !== 1) throw new Error(`${file}:${from}-${to} has text sizes ${sizes.join(", ")}`);
@@ -49,7 +49,7 @@ async function codePanels(deck: Deck, list: readonly Slide[]): Promise<Seen[]> {
   return seen;
 }
 
-const lines = (s: Slide) => (s.kind === "content" && s.visual && "code" in s.visual ? s.visual.to - s.visual.from + 1 : 0);
+const lines = (s: Slide) => (s.kind === "content" && s.code ? s.code.to - s.code.from + 1 : 0);
 
 describe("the code panel size", () => {
   // Each fixture is built on its own, so one that cannot build fails only the tests that need it.

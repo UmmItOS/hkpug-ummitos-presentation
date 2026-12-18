@@ -6,15 +6,15 @@ import { linesOf, show } from "./git";
 
 test("every code range exists at REV", () => {
   for (const s of slides) {
-    if (s.kind !== "content" || !s.visual || !("code" in s.visual)) continue;
-    const { code, from, to } = s.visual;
+    if (s.kind !== "content" || !s.code) continue;
+    const { file: code, from, to } = s.code;
     const count = linesOf(show(REV, code)).length;
     expect({ code, from, to, ok: 1 <= from && from <= to && to <= count }).toEqual({ code, from, to, ok: true });
   }
 });
 
 test("every picture is in assets/", () => {
-  const shots = slides.flatMap((s) => (s.kind === "content" ? (s.visual && "shot" in s.visual ? [s.visual.shot] : []) : [s.shot]));
+  const shots = slides.flatMap((s) => [s.shot]);
   for (const shot of shots) expect({ shot, exists: existsSync(join(import.meta.dir, "../assets", shot)) }).toEqual({ shot, exists: true });
 });
 

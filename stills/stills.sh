@@ -8,17 +8,26 @@
 #      BROWSER  a Chrome headless shell, e.g. Remotion's (npx remotion browser ensure, in the Video repo)
 set -euo pipefail
 
-# name             moment               crop x,y,w,h in the 1920x1200 frame, or full
+# name             moment               crop x,y,w,h in the 1920x1200 frame, or full; the whole screen at 16:9, so it fills a slide
 STILLS=(
-  "desktop          displays:1.25        0,0,1920,1080"
-  "fastfetch-kitty  FastfetchStill:0     770,280,820,520"
-  "cheat-sheet      cheat:2.8            176,186,480,446"
-  "dashboard        dash:3.5             340,70,1238,570"
-  "sao-menu         sao:6.5              28,85,785,670"
-  "displays         displays:4.5         480,330,960,540"
-  "lock-screen      lock:4               full"
-  "update           update:7.5           0,0,1100,850"
-  "timecode         timecode:1           600,0,720,800"
+  "desktop            displays:1.25        0,0,1920,1080"
+  "fastfetch-kitty    FastfetchStill:0     0,0,1920,1080"
+  "lock-screen        lock:4               0,0,1920,1080"
+  "install-report     update:10.5          0,0,1920,1080"
+  "update-menu        update:3             0,0,1920,1080"
+  "cheat-sheet        cheat:2.8            0,0,1920,1080"
+  "packages-missing   attend:8             0,0,1920,1080"
+  "dashboard          dash:3.5             0,0,1920,1080"
+  "accent             accent:2             0,0,1920,1080"
+  "settings-cantonese settings:14          0,0,1920,1080"
+  "sao-menu           sao:6.5              0,0,1920,1080"
+  "backdrop           wake:2.5             0,0,1920,1080"
+  "displays           displays:4.5         0,0,1920,1080"
+  "displays-chooser   displays:6.5         0,0,1920,1080"
+  "health-check       doctor:3             0,0,1920,1080"
+  "theme-code         code:2               0,0,1920,1080"
+  "timecode           timecode:1           0,0,1920,1080"
+  "docs-site          web:6                0,0,1920,1080"
 )
 
 die() { echo "stills: $*" >&2; exit 1; }

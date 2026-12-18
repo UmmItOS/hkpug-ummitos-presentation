@@ -5,21 +5,18 @@ import { imageSize } from "../lib";
 import { slides, type Slide } from "../slides";
 import { box, buildDeck, related, shape, slideOrder, type Deck } from "./pptx";
 
-const ASSETS = join(import.meta.dir, "../assets");
-// The widest picture: centred in the box beside points it would sit lower than the points, so top alignment shows.
-const WIDE = readdirSync(ASSETS).filter((f) => /\.(jpe?g|png)$/.test(f))
-  .map((f) => ({ f, ...imageSize(readFileSync(join(ASSETS, f))) })).sort((a, b) => b.w / b.h - a.w / a.h)[0];
-if (!WIDE || WIDE.w / WIDE.h < 1.3) throw new Error("no picture in assets/ wider than 1.3:1");
-
-const content = (title: string, points: string[], visual?: Extract<Slide, { kind: "content" }>["visual"]): Slide =>
-  ({ kind: "content", section: "A", title, points, visual, notes: "n" });
-const ALONE = content("Short points alone", ["Packages, AMD GPU, laptop, zsh", "One failed step stops the rest"]);
-const LONG = content("Long points alone", Array(5).fill("A point long enough to wrap across the whole width of the slide at 36pt"));
-const SHOT = content("Points beside a picture", ["One point", "Two points"], { shot: WIDE.f, alt: "a" });
-const CODE = content("Points beside code", ["One point"], { code: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 });
+// Positions are rounded to whole EMUs, so an edge at the slide's edge can fall a few short of it.
+const TOL = 914400 / 100;
+const content = (title: string, points: string[], more: Partial<Extract<Slide, { kind: "content" }>> = {}): Slide =>
+  ({ kind: "content", section: "A", title, points, shot: "backdrop.jpg", alt: "a", notes: "n", ...more });
+const LEFT = content("Points on the left", ["Packages, AMD GPU, laptop, zsh", "One failed step stops the rest"]);
+const RIGHT = content("Points on the right of the screen", ["One point", "Two points"], { panel: "right" });
+const PORTRAIT = content("A portrait picture still fills the slide", ["One point"], { shot: "menu.png" });
+const CODE = content("Points beside code", ["One point"], { code: { file: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 } });
+const PICTURE: Slide = { kind: "picture", section: "A", title: "A picture", shot: "displays.jpg", alt: "a", caption: "A caption", panel: "right", notes: "n" };
 const COVER: Slide = { kind: "cover", title: "How UmmItOS works", subtitle: "A subtitle", shot: "desktop.jpg", alt: "a", notes: "n" };
 const CJK = content("鎖機: a Cantonese title", ["Lock screen: 鎖機 (HK), 鎖定螢幕 (TW)", "English only"]);
-const FIXTURE = [COVER, ALONE, LONG, SHOT, CODE, CJK];
+const FIXTURE = [COVER, LEFT, RIGHT, PORTRAIT, CODE, PICTURE, CJK];
 
 type Points = { size: number; anchor: string; box: ReturnType<typeof box> };
 const points = (xml: string): Points => {
@@ -35,10 +32,33 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
     xml = await Promise.all((await slideOrder(deck)).map(({ part }) => deck.part(part)));
   }, 60_000);
 
-  test("points beside a visual are at most 28pt and at the top; points alone sit in the middle", () => {
-    const got = list.flatMap((s, i) => (s.kind === "content" ? [{ title: s.title, ...points(xml[i] ?? "") }] : []));
-    expect(got.map(({ title, size, anchor }) => ({ title, beside: size <= 28 && anchor === "t", alone: anchor === "ctr" })))
-      .toEqual(list.flatMap((s) => (s.kind === "content" ? [{ title: s.title, beside: !!s.visual, alone: !s.visual }] : [])));
+  // Every slide is the whole screen, with its title and points on a dark panel on one side and any code on the other.
+  test("each picture covers the whole slide", async () => {
+    const [cx = 0, cy = 0] = (/<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
+    for (const [i, s] of list.entries()) {
+      const b = box(shape(xml[i] ?? "", "Image " + s.shot));
+      expect({ title: s.title, covers: b.x <= 0 && b.y <= 0 && b.x + b.w >= cx - TOL && b.y + b.h >= cy - TOL }).toEqual({ title: s.title, covers: true });
+    }
+  });
+
+  test("the points or caption sit inside the text panel, on the slide's side, at 28pt or less", async () => {
+    const [cx = 0] = (/<p:sldSz cx="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
+    for (const [i, s] of list.entries()) {
+      if (s.kind === "cover") continue;
+      const panel = box(shape(xml[i] ?? "", "Text panel")), text = box(shape(xml[i] ?? "", s.kind === "content" ? "Points" : "Caption"));
+      const inside = text.x >= panel.x && text.x + text.w <= panel.x + panel.w;
+      const side = panel.x === 0 ? "left" : panel.x + panel.w >= cx - TOL ? "right" : "middle";
+      const small = s.kind === "picture" || points(xml[i] ?? "").size <= 28;
+      expect({ title: s.title, inside, side, small }).toEqual({ title: s.title, inside: true, side: s.panel ?? "left", small: true });
+    }
+  });
+
+  test("a code panel stays off the text panel", () => {
+    for (const [i, s] of list.entries()) {
+      if (s.kind !== "content" || !s.code) continue;
+      const panel = box(shape(xml[i] ?? "", "Text panel")), code = box(shape(xml[i] ?? "", `Code panel ${s.code.file}:${s.code.from}`));
+      expect({ title: s.title, clear: code.x >= panel.x + panel.w }).toEqual({ title: s.title, clear: true });
+    }
   });
 
   // The cover's logo ends 5.32in down the slide (assets/desktop.jpg, 1920x1080, row 766): the scrim must leave it whole.
@@ -68,29 +88,5 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
   test("the theme's heading and body East Asian faces are a Hong Kong or Traditional Chinese face", async () => {
     const faces = [...(await deck.part("ppt/theme/theme1.xml")).matchAll(/<a:(major|minor)Font>[\s\S]*?<a:ea typeface="([^"]*)"/g)].map(([, k, f]) => [k, f]);
     expect(faces).toEqual([["major", expect.stringMatching(/\b(HK|TC)\b/)], ["minor", expect.stringMatching(/\b(HK|TC)\b/)]]);
-  });
-
-  test("a picture beside points starts at the points' top", () => {
-    for (const [i, s] of list.entries()) {
-      if (s.kind !== "content" || !s.visual || !("shot" in s.visual)) continue;
-      expect({ title: s.title, top: box(shape(xml[i] ?? "", "Image " + s.visual.shot)).y }).toEqual({ title: s.title, top: points(xml[i] ?? "").box.y });
-    }
-  });
-});
-
-describe("points alone", () => {
-  let deck: Deck;
-  beforeAll(async () => {
-    deck = await buildDeck([ALONE, LONG]);
-  }, 60_000);
-  const at = async (i: number) => points(await deck.part((await slideOrder(deck))[i]?.part ?? ""));
-
-  test("are 36pt when they fit", async () => {
-    expect((await at(0)).size).toBe(36);
-  });
-
-  test("shrink, down to 24pt, when they do not fit at 36pt", async () => {
-    const { size } = await at(1);
-    expect(size >= 24 && size < 36).toBe(true);
   });
 });

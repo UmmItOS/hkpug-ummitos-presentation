@@ -8,11 +8,11 @@ import { imageSize } from "../lib";
 import { REV, slides, type Slide } from "../slides";
 import { linesOf, show } from "./git";
 
-// Every layout slides.ts may not use yet: a shot beside points, points alone, and code long enough to wrap.
+// Every layout slides.ts may not use yet: a portrait picture, the panel on the right, and code long enough to wrap.
 const FIXTURE: Slide[] = [
-  { kind: "content", section: "A", title: "Points beside a shot", points: ["One point", "Two points"], visual: { shot: "menu.png", alt: "menu" }, notes: "n" },
-  { kind: "content", section: "A", title: "Points alone", points: ["Only points here, across the whole width of the slide"], notes: "n" },
-  { kind: "content", section: "B", title: "Code that wraps", points: ["Long shell lines"], visual: { code: "configs/quickshell/shell.qml", from: 40, to: 45 }, notes: "n" },
+  { kind: "content", section: "A", title: "A portrait picture", points: ["One point", "Two points"], shot: "menu.png", alt: "menu", notes: "n" },
+  { kind: "content", section: "A", title: "Points on the right", points: ["Only points here"], panel: "right", shot: "backdrop.jpg", alt: "a", notes: "n" },
+  { kind: "content", section: "B", title: "Code that wraps", points: ["Long shell lines"], shot: "backdrop.jpg", alt: "a", code: { file: "configs/quickshell/shell.qml", from: 40, to: 45 }, notes: "n" },
   { kind: "picture", section: "B", title: "A picture", shot: "menu.png", alt: "menu", caption: "A caption", notes: "n" },
 ];
 
@@ -74,8 +74,8 @@ describe.each([["slides.ts", slides, null], ["the layout fixture", FIXTURE, 1]] 
 
   test("every code panel shows its exact source lines, numbered from..to", async () => {
     for (const [i, s] of list.entries()) {
-      if (s.kind !== "content" || !s.visual || !("code" in s.visual)) continue;
-      const { code, from, to } = s.visual;
+      if (s.kind !== "content" || !s.code) continue;
+      const { file: code, from, to } = s.code;
       const xml = await part(`ppt/slides/slide${i + 1}.xml`);
       expect(paragraphs(xml, `Code source ${code}:${from}`)).toEqual([`${code}:${from === to ? from : `${from}-${to}`}`]);
       // A row that starts with a number opens a source line; the rows after it continue that line.
@@ -112,7 +112,7 @@ describe.each([["slides.ts", slides, null], ["the layout fixture", FIXTURE, 1]] 
   });
 
   test.if(wraps !== null)(`${wraps} code panel(s) wrap a line`, () => {
-    const ranges = list.flatMap((s) => (s.kind === "content" && s.visual && "code" in s.visual ? [s.visual.to - s.visual.from + 1] : []));
+    const ranges = list.flatMap((s) => (s.kind === "content" && s.code ? [s.code.to - s.code.from + 1] : []));
     expect(panels.filter((p, i) => p.rows > (ranges[i] ?? Infinity)).length).toBe(wraps!);
   });
 });
