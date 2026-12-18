@@ -36,7 +36,7 @@ function pointsSize(points: string[], w: number, h: number): number {
   throw new Error(`points do not fit at 24pt: ${points.join(" / ")}`);
 }
 
-export async function build(out: string): Promise<Panel[]> {
+export async function build(out: string, list: readonly Slide[] = slides): Promise<Panel[]> {
   const pres = new PptxGenJS();
   pres.layout = "LAYOUT_WIDE";
   pres.theme = { headFontFace: FONT.head, bodyFontFace: FONT.body };
@@ -156,7 +156,7 @@ export async function build(out: string): Promise<Panel[]> {
     }
   }
 
-  slides.forEach(draw);
+  list.forEach(draw);
   await pres.writeFile({ fileName: out });
   await finish(out, THEME);
   return panels;
