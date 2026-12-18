@@ -1,26 +1,27 @@
 # Build the deck
 
-A presenter or maintainer runs three bun commands and gets `ummitos-how-it-works.pptx` with 15 slides.
+A presenter or maintainer runs bun and gets `ummitos-how-it-works.pptx` with one slide per entry in `slides.ts`.
 
 ## Sub-features
 
-- `build.deps`: `bun install` installs pptxgenjs and jszip from `bun.lock`.
-- `build.media`: `bun run media` cuts clips and frames from the film into `media/`.
+- `build.deps`: `bun install` installs pptxgenjs, jszip, typescript and the bun types from `bun.lock`.
+- `build.tests`: `bun run check` typechecks; `bun test` runs the unit tests, checks the slide data against `$UMMITOS_REPO`, and builds a deck into a temp file to check it.
 - `build.deck`: `bun run build` writes the pptx and prints `built`.
+- `build.kinds`: `build.ts` draws each `Slide["kind"]`: `cover` (full-bleed picture, scrim, title), `content` (bullets on the left, a picture or code panel on the right, or bullets across the full width), `picture` (the picture as large as fits, caption beside or below).
 
 ## How to get to it (user POV)
 
-- Repo root, after cloning beside `UmmItOS`, `Video` and `www`.
+- Repo root, with the UmmItOS checkout at `../UmmItOS` or named in `UMMITOS_REPO`.
 
 ## Driving it with verify.sh
 
-Preconditions: the sibling repos exist; `../Video/out/ummitos-film.mp4` exists for `build.media`.
+Preconditions: the UmmItOS checkout holds `REV`.
 
 - Build: `bun run build`. Expect one `<file>:<a>-<b> <N>pt <rows> rows` line per code panel, then `built`, exit 0.
-- Check: `.claude/skills/verify-deck/verify.sh run`. Expect `slides: 15  embedded fonts: 3` and an `evidence:` line.
+- Check: `.claude/skills/verify-deck/verify.sh run`. Expect `slides: <slides.length>  embedded fonts: 3` and an `evidence:` line.
 
 ## Gotchas
 
 - `bun run build` overwrites the deck in place; check for `.~lock.ummitos-how-it-works.pptx#` first.
-- `bun run media` re-encodes the full film and takes minutes. Skip it unless `media.sh` or the film changed.
-- `fatal: invalid object name <rev>` means a pinned commit is gone from a sibling repo. See code-panels.md.
+- `cannot read <file> at <rev>` means `$UMMITOS_REPO` is wrong or lacks `REV`.
+- A section name may not come back after another section; the build throws.

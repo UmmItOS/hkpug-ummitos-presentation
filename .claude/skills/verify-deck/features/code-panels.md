@@ -1,12 +1,13 @@
 # Code panels
 
-Slides 4 to 15 show real source lines from UmmItOS and Video, each panel labelled `path:a-b` with line numbers, syntax colours, and at least 12pt text.
+A `content` slide whose `visual` is `{ code, from, to }` shows those source lines from UmmItOS on the right, labelled `path:from-to`, with line numbers, syntax colours, and at least 12pt text.
 
 ## Sub-features
 
-- `code.pinned`: code comes from the commits in `REV` in `build.js`, so line numbers stay right as the repos move on.
+- `code.pinned`: code comes from the commit in `REV` in `slides.ts`, so line numbers stay right as the repo moves on.
 - `code.label`: each panel shows `file:a-b` (or `file:a`) and the line numbers.
-- `code.size`: no panel goes below 12pt; the build throws instead.
+- `code.size`: the build picks the size from 20 to 12pt that wraps the fewest rows, the largest of those; below 12pt it throws.
+- `code.exact`: `bun test` compares every panel's text with `git show` (test/deck.test.ts).
 
 ## How to get to it (user POV)
 
@@ -22,5 +23,5 @@ Preconditions: doctor ok.
 
 ## Gotchas
 
-- The Video repo's history has been rewritten before (bcc1b78 became 6cc61c4). Find the new hash by commit subject.
-- A changed line range needs the speaker notes checked too; they quote line numbers.
+- A changed line range needs the speaker notes checked too; they may quote line numbers.
+- Wrapping is checked on its own by the verify-code-wrap skill.
