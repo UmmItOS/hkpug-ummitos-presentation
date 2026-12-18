@@ -77,7 +77,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     let src = all.slice(from - 1, to).map((l) => l.replace(/\t/g, "    "));
     const ind = Math.min(...src.filter((l) => l.trim()).map((l) => l.search(/[^ ]/)));
     src = src.map((l) => l.slice(ind));
-    const lang = extname(file).slice(1), padX = 0.15, headH = 0.36;
+    const lang = extname(file).slice(1), padX = 0.15, headH = 0.46;
     const layout = (size: number): Row<string>[] => {
       const max = Math.floor(((box.w - 2 * padX - 0.05) * 72) / (size * 0.602)) - 5;
       return src.flatMap((l, i) => [...wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(from + i).padStart(4) + " ", LIGHT, (c) => c === SYNTAX.string)]);
@@ -93,7 +93,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     const { size, rows } = best, lineH = size * 1.2 / 72, h = headH + 0.2 + rows.length * lineH;
     const label = `${file}:${from === to ? from : from + "-" + to}`;
     s.addShape(SH.roundRect, { ...box, h, rectRadius: 0.08, fill: { color: PANEL }, line: { color: "accent6", width: 0.75 }, objectName: `Code panel ${file}:${from}` });
-    T(s, label, { x: box.x + padX, y: box.y + 0.06, w: box.w - 2 * padX, h: headH - 0.06, fontSize: 12, bold: true, color: "accent2", valign: "middle", objectName: `Code source ${file}:${from}` });
+    T(s, label, { x: box.x + padX, y: box.y + 0.06, w: box.w - 2 * padX, h: headH - 0.06, fontSize: 16, bold: true, color: "accent2", valign: "middle", objectName: `Code source ${file}:${from}` });
     const runs: PptxGenJS.TextProps[] = [];
     rows.forEach(({ number, text, colors }, r) => {
       const tk: [string, string][] = [[number, DIM]];

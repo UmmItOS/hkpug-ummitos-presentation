@@ -27,7 +27,7 @@ const WIDEST = (() => {
 })();
 
 /* A code panel as the presenter sees it: its label, text size, rows, and the boxes they sit in. */
-type Seen = { label: string; size: number; rows: string[]; rowH: number; panel: Box; text: Box; body: Box };
+type Seen = { label: string; size: number; rows: string[]; rowH: number; panel: Box; text: Box; body: Box; source: { sizes: number[]; box: Box } };
 
 async function codePanels(deck: Deck, list: readonly Slide[]): Promise<Seen[]> {
   const order = await slideOrder(deck), seen: Seen[] = [];
@@ -39,9 +39,11 @@ async function codePanels(deck: Deck, list: readonly Slide[]): Promise<Seen[]> {
     if (sizes.length !== 1) throw new Error(`${file}:${from}-${to} has text sizes ${sizes.join(", ")}`);
     const spacing = /<a:lnSpc><a:spcPts val="(\d+)"\/><\/a:lnSpc>/.exec(text)?.[1];
     if (!spacing) throw new Error(`${file}:${from}-${to} has no exact line spacing`);
+    const source = shape(xml, `Code source ${file}:${from}`);
     seen.push({
       label: `${file}:${from}-${to}`, size: sizes[0] ?? 0, rows: paragraphs(text), rowH: (Number(spacing) / 100) * EMU_PER_PT,
       panel: box(shape(xml, `Code panel ${file}:${from}`)), text: box(text), body: box(shape(xml, "Points")),
+      source: { sizes: [...source.matchAll(/<a:rPr\b[^>]* sz="(\d+)"/g)].map(([, sz]) => Number(sz) / 100), box: box(source) },
     });
   }
   return seen;
@@ -97,6 +99,12 @@ describe("the code panel size", () => {
     const over = [...talk, ...fixture()].flatMap(({ label, size, rows, panel, text }) =>
       rows.filter((row) => text.x + [...row].length * WIDEST * size * EMU_PER_PT > panel.x + panel.w).map((row) => ({ label, row })));
     expect(over).toEqual([]);
+  });
+
+  test("every file label is 16pt or larger, tall enough for its line, inside its panel and above the code", () => {
+    const bad = [...talk, ...fixture()].filter(({ source: { sizes, box: b }, panel, text }) =>
+      !sizes.length || sizes.some((sz) => sz < 16) || b.h < Math.max(...sizes) * 1.2 * EMU_PER_PT || b.x < panel.x || b.x + b.w > panel.x + panel.w || b.y < panel.y || b.y + b.h > text.y);
+    expect(bad.map((p) => ({ label: p.label, sizes: p.source.sizes }))).toEqual([]);
   });
 
   test("every row sits inside its panel, and the panel ends inside the body", () => {
