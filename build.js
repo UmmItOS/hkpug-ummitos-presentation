@@ -46,6 +46,21 @@ function tokens(line, lang, cont) {
   const re = new RegExp(`("(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')|(${cm})|(\\b\\d+(?:\\.\\d+)?\\b)|([A-Za-z_]\\w*)|(\\s+|.)`, "g");
   return [...line.matchAll(re)].map((x) => [x[0], x[1] ? C.accent3 : x[2] ? DIM : x[3] ? C.accent4 : x[4] && KW.test(x[4]) ? C.accent2 : LIGHT]);
 }
+/* Splits one source line l (colour per character in cols) into rows of at most max characters.
+   Continuation rows get no line number and are indented 4 past the line's own indent.
+   Checked by .claude/skills/verify-code-wrap; keep it a top-level function. */
+function wrap(l, cols, max, n, rows) {
+  const lead = l.match(/^ */)[0].length;
+  let rest = l, rc = cols, first = true;
+  while (rest.length > max) {
+    let k = rest.lastIndexOf(" ", max); if (k <= lead + 4) k = max;
+    rows.push([first ? n : "     ", rest.slice(0, k), rc.slice(0, k)]);
+    const tail = rest.slice(k).trimStart();
+    rc = [...Array(lead + 4).fill(LIGHT), ...rc.slice(rest.length - tail.length)];
+    rest = " ".repeat(lead + 4) + tail; first = false;
+  }
+  rows.push([first ? n : "     ", rest, rc]);
+}
 /* Read exact lines, dedent, wrap only what is too long (continuations get no line number). */
 function code(s, rel, a, b, x, y, w, h, opt = {}) {
   const [repo, ...rest] = rel.split("/");
@@ -57,19 +72,7 @@ function code(s, rel, a, b, x, y, w, h, opt = {}) {
   const lang = path.extname(rel).slice(1), padX = 0.15, headH = 0.36;
   const layout = (fs_) => {
     const max = Math.floor(((w - 2 * padX - 0.05) * 72) / (fs_ * 0.602)) - 5, rows = [];
-    src.forEach((l, i) => {
-      const n = String(a + i).padStart(4) + " ", lead = l.match(/^ */)[0].length;
-      const cols = tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c));
-      let rest = l, rc = cols, first = true;
-      while (rest.length > max) {
-        let k = rest.lastIndexOf(" ", max); if (k <= lead + 4) k = max;
-        rows.push([first ? n : "     ", rest.slice(0, k), rc.slice(0, k)]);
-        const tail = rest.slice(k).trimStart();
-        rc = [...Array(lead + 4).fill(LIGHT), ...rc.slice(rest.length - tail.length)];
-        rest = " ".repeat(lead + 4) + tail; first = false;
-      }
-      rows.push([first ? n : "     ", rest, rc]);
-    });
+    src.forEach((l, i) => wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(a + i).padStart(4) + " ", rows));
     return rows;
   };
   let size = opt.max || 16, rows;
