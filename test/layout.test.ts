@@ -18,7 +18,8 @@ const LONG = content("Long points alone", Array(5).fill("A point long enough to 
 const SHOT = content("Points beside a picture", ["One point", "Two points"], { shot: WIDE.f, alt: "a" });
 const CODE = content("Points beside code", ["One point"], { code: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 });
 const COVER: Slide = { kind: "cover", title: "How UmmItOS works", subtitle: "A subtitle", shot: "desktop.jpg", alt: "a", notes: "n" };
-const FIXTURE = [COVER, ALONE, LONG, SHOT, CODE];
+const CJK = content("鎖機: a Cantonese title", ["Lock screen: 鎖機 (HK), 鎖定螢幕 (TW)", "English only"]);
+const FIXTURE = [COVER, ALONE, LONG, SHOT, CODE, CJK];
 
 type Points = { size: number; anchor: string; box: ReturnType<typeof box> };
 const points = (xml: string): Points => {
@@ -53,6 +54,20 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
       expect({ logoClear: scrim.y >= 5.32 * IN, toBottom: scrim.y + scrim.h >= cy, title: inside(ph("title")), subtitle: inside(ph("body")) })
         .toEqual({ logoClear: true, toBottom: true, title: true, subtitle: true });
     }
+  });
+
+  // The run's language picks the glyph forms: without it, Han text renders in a Simplified Chinese face.
+  test("every run with Han characters is in Hong Kong Chinese, and no other run is", () => {
+    const runs = xml.flatMap((x) => [...x.matchAll(/<a:r><a:rPr\b[^>]*\blang="([^"]*)"[\s\S]*?<a:t>([^<]*)<\/a:t><\/a:r>/g)]
+      .map(([, lang, t = ""]) => ({ t, lang, han: /\p{Script=Han}/u.test(t) })));
+    if (list === FIXTURE) expect(runs.filter((r) => r.han).map((r) => r.t)).toEqual(["鎖機: a Cantonese title", "Lock screen: 鎖機 (HK), 鎖定螢幕 (TW)"]);
+    expect(runs.filter((r) => (r.lang === "zh-HK") !== r.han)).toEqual([]);
+  });
+
+  // An app draws Han text in the theme's East Asian face; left empty, LibreOffice falls back to a Simplified one.
+  test("the theme's heading and body East Asian faces are a Hong Kong or Traditional Chinese face", async () => {
+    const faces = [...(await deck.part("ppt/theme/theme1.xml")).matchAll(/<a:(major|minor)Font>[\s\S]*?<a:ea typeface="([^"]*)"/g)].map(([, k, f]) => [k, f]);
+    expect(faces).toEqual([["major", expect.stringMatching(/\b(HK|TC)\b/)], ["minor", expect.stringMatching(/\b(HK|TC)\b/)]]);
   });
 
   test("a picture beside points starts at the points' top", () => {

@@ -19,7 +19,8 @@ const EMBED: { family: string; regular: string; bold?: string }[] = [
 ];
 export const FONTS_DIR = join(import.meta.dir, "fonts");
 
-export type Theme = { name: string; colors: Record<string, string> };
+// eastAsian names the theme's East Asian face; it is not embedded, so an app without it substitutes one for the run's language.
+export type Theme = { name: string; colors: Record<string, string>; eastAsian: string };
 export type Token = [text: string, color: ThemeColor];
 export type Row<C> = { number: string; text: string; colors: C[] };
 
@@ -183,7 +184,10 @@ export async function finish(file: string, theme: Theme): Promise<void> {
   const xml = await themeFile.async("string"), re = /<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/;
   if (!re.test(xml)) throw new Error("no colour scheme in " + part);
   const colors = Object.entries(theme.colors).map(([k, v]) => `<a:${k}><a:srgbClr val="${v}"/></a:${k}>`).join("");
-  zip.file(part, xml.replace(re, `<a:clrScheme name="${theme.name}">${colors}</a:clrScheme>`));
+  // pptxgenjs leaves the heading and body East Asian faces empty, and LibreOffice then draws Han text in its default, Simplified face.
+  const ea = /(<a:(?:major|minor)Font><a:latin [^>]*\/>)<a:ea typeface=""\/>/g;
+  if (xml.match(ea)?.length !== 2) throw new Error("no empty East Asian heading and body faces in " + part);
+  zip.file(part, xml.replace(re, `<a:clrScheme name="${theme.name}">${colors}</a:clrScheme>`).replace(ea, `$1<a:ea typeface="${theme.eastAsian}"/>`));
   await embedFonts(zip);
   // Folder entries can stop some cloud services opening the file.
   const clean = new JSZip();

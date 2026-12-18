@@ -9,7 +9,7 @@ import { REV, slides, type Slide } from "./slides";
 const THEME: Theme = { name: "UmmItOS", colors: {
   dk1: "0B0A14", lt1: "E8E8F0", dk2: "1A1730", lt2: "A9A9C0",
   accent1: "5003C0", accent2: "B27AF5", accent3: "6BDF9A", accent4: "FFC46B", accent5: "FF6B6B", accent6: "7C3AED",
-  hlink: "B27AF5", folHlink: "CCA5FE" } };
+  hlink: "B27AF5", folHlink: "CCA5FE" }, eastAsian: "Noto Sans CJK HK" };
 
 // Slide geometry in inches: margins, the title band, and the body area below it.
 const W = 13.333, H = 7.5, M = 0.6, CW = W - 2 * M, TOP = 1.4, BODY_H = 6.95 - TOP, SCRIM = 5.45;
@@ -52,8 +52,11 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     slideNumber: { x: 12.18, y: 7.05, w: 0.55, h: 0.28, fontSize: 10, color: DIM, align: "right" } });
 
   type S = PptxGenJS.Slide;
+  // Han text is tagged Hong Kong Chinese, so PowerPoint and LibreOffice pick a Traditional face, not a Simplified one.
+  const zh = (text: string) => (/\p{Script=Han}/u.test(text) ? { lang: "zh-HK" } : {});
   const T = (s: S, text: string | PptxGenJS.TextProps[], o: PptxGenJS.TextPropsOptions) =>
-    s.addText(text, { isTextBox: true, margin: 0, color: LIGHT, fontSize: 16, valign: "top", ...o });
+    s.addText(typeof text === "string" ? text : text.map((r) => ({ ...r, options: { ...r.options, ...zh(r.text ?? "") } })),
+      { isTextBox: true, margin: 0, color: LIGHT, fontSize: 16, valign: "top", ...o, ...(typeof text === "string" ? zh(text) : {}) });
   const pic = (s: S, file: string, alt: string, box: Box) =>
     s.addImage({ path: asset(file), ...fitImage(file, box), altText: alt, objectName: "Image " + file });
 
@@ -117,13 +120,13 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         s.addImage({ path: asset(d.shot), x: 0, y: 0, w: iw * k, h: ih * k, sizing: { type: "cover", w: W, h: H }, altText: d.alt, objectName: "Image " + d.shot });
         // Below the cover's logo (its base is 5.32in down), behind the title and subtitle.
         s.addShape(SH.rect, { x: 0, y: SCRIM, w: W, h: H - SCRIM, fill: { color: BG, transparency: 25 }, objectName: "Title scrim" });
-        s.addText(d.title, { placeholder: "title" });
-        s.addText(d.subtitle, { placeholder: "body" });
+        s.addText(d.title, { placeholder: "title", ...zh(d.title) });
+        s.addText(d.subtitle, { placeholder: "body", ...zh(d.subtitle) });
         return;
       }
       case "content": {
         const s = slide("CONTENT", d.section, d.notes);
-        s.addText(d.title, { placeholder: "title" });
+        s.addText(d.title, { placeholder: "title", ...zh(d.title) });
         const w = !d.visual ? CW : "code" in d.visual ? CODE_POINTS_W : POINTS_W;
         // Alone, points start larger and sit in the middle of the body; beside a visual they start at 28pt, at its top.
         const size = pointsSize(d.points, w, BODY_H, d.visual ? 28 : 36);
@@ -137,7 +140,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
       }
       case "picture": {
         const s = slide("CONTENT", d.section, d.notes);
-        s.addText(d.title, { placeholder: "title" });
+        s.addText(d.title, { placeholder: "title", ...zh(d.title) });
         // Caption beside a tall picture, below a wide one: whichever leaves the picture larger.
         const capW = 3.6, capH = 0.8;
         const beside = fitImage(d.shot, { x: 0, y: TOP, w: CW - capW - GAP, h: BODY_H });
