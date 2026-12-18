@@ -13,11 +13,8 @@ set -euo pipefail
 # tenth of the film's 16:10 screen (empty desktop, the watermark) is left out. A moment is a film scene:beat, or a
 # stills/surfaces/<Name>.tsx drawn over a film moment (Name starts upper case).
 STILLS=(
-  "setup-run          SetupRun:0           0,0,2560,1440"
-  "install-menu       InstallMenu:0        0,0,2560,1440"
   "nested-test      NestedTest:0         0,0,2560,1440"
   "lint-block       LintBlock:0          0,0,2560,1440"
-  "docs-site          web:6                0,0,2560,1440"
 )
 
 die() { echo "stills: $*" >&2; exit 1; }

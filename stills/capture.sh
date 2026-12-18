@@ -15,6 +15,8 @@ set -euo pipefail
 SHOTS=(
   "desktop          -                        -"
   "fastfetch-kitty  kitty:fastfetch          -"
+  "kitty-archinstall kitty:show=archinstall-silent -"
+  "kitty-first-boot kitty:show=first-boot    -"
   "lock             lock:preview             lock:preview"
   "cheat-sheet      cheatsheet:toggle        cheatsheet:close"
   "launcher         launcher:apps            launcher:close"
@@ -64,7 +66,11 @@ for row in "${SHOTS[@]}"; do
   kpid=""
   if [[ $op == kitty:* ]]; then # a real kitty running the command; this script starts it and stops it by pid
     # Hyprland starts it, so fastfetch sees kitty as its terminal and the window does not inherit this shell's environment
-    hyprctl dispatch "hl.dsp.exec_cmd('kitty --class deck-shot zsh -ic \"${op#kitty:}; sleep 120\"')" >/dev/null
+    cmd=${op#kitty:} font=()
+    # show=NAME prints stills/text/NAME.txt, in a bigger font so a projector can read it (lines are under 80 columns)
+    [[ $cmd == show=* && ! -f $DECK/stills/text/${cmd#show=}.txt ]] && "$DECK/stills/text/make.sh" >/dev/null # derived from your evidence, not committed
+    [[ $cmd == show=* ]] && { cmd="cat $DECK/stills/text/${cmd#show=}.txt"; font=(-o "font_size=${SHOW_FONT:-26}"); }
+    hyprctl dispatch "hl.dsp.exec_cmd('kitty --class deck-shot ${font[*]} zsh -ic \"$cmd; sleep 120\"')" >/dev/null
     for _ in $(seq 40); do
       kpid=$(hyprctl clients -j | python3 -c "import sys,json; print(next((c['pid'] for c in json.load(sys.stdin) if c['class']=='deck-shot'), ''))")
       [[ -n $kpid ]] && break; sleep 0.25
@@ -86,15 +92,15 @@ REDACT=(
   "displays blur 1012 848 140 30" # monitor serial
   "fastfetch-kitty blur 700 86 230 34"  # user @ host
   "fastfetch-kitty blur 1040 812 170 36" # VPN address
-  "fastfetch-kitty fill 2150 80 380 650" # the account cards, ghosted through the window
+  "*kitty* fill 2150 80 380 650"          # the account cards, ghosted through a kitty window
 )
 redact() { # in.png name -> out.png
   local in=$1 name=$2 out=$RAW/.redacted.png r n k x y w h
   cp "$in" "$out"
   for r in "${REDACT[@]}"; do
     read -r n k x y w h <<<"$r"
-    [[ $n == "*" || $n == "$name" ]] || continue
-    [[ $n == "*" && ( $name == lock || $name == fastfetch-kitty ) ]] && continue
+    [[ $name == $n ]] || continue
+    [[ $n == "*" && ( $name == lock || $name == *kitty* ) ]] && continue
     if [[ $k == fill ]]; then
       magick "$out" \( "$out" -crop 1x"$h"+$((x - 20))+"$y" +repage -scale "${w}x${h}!" -blur 0x6 \) -geometry +"$x"+"$y" -composite "$out"
     else
