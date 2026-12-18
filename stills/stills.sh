@@ -13,23 +13,11 @@ set -euo pipefail
 # tenth of the film's 16:10 screen (empty desktop, the watermark) is left out. A moment is a film scene:beat, or a
 # stills/surfaces/<Name>.tsx drawn over a film moment (Name starts upper case).
 STILLS=(
-  "desktop            timecode:4.4         0,0,2560,1440"
   "fastfetch-kitty    FastfetchStill:0     0,0,2560,1440"
-  "lock-screen        lock:4               0,0,2560,1440"
   "setup-run          SetupRun:0           0,0,2560,1440"
   "install-menu       InstallMenu:0        0,0,2560,1440"
-  "cheat-sheet        CheatSheet:0         0,0,2560,1440"
-  "packages-missing   attend:8             0,0,2560,1440"
-  "dashboard          dash:3.5             0,0,2560,1440"
-  "accent             accent:2             0,0,2560,1440"
-  "settings-cantonese settings:14          0,0,2560,1440"
-  "sao-menu           sao:6.5              0,0,2560,1440"
-  "convert            Convert:0            0,0,2560,1440"
-  "displays           displays:4.5         0,0,2560,1440"
-  "displays-chooser   displays:6.5         0,0,2560,1440"
   "nested-test      NestedTest:0         0,0,2560,1440"
   "lint-block       LintBlock:0          0,0,2560,1440"
-  "timecode           timecode:1           0,0,2560,1440"
   "docs-site          web:6                0,0,2560,1440"
 )
 

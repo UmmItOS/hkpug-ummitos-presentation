@@ -25,3 +25,4 @@ Preconditions: the UmmItOS checkout holds `REV`.
 - `bun run build` overwrites the deck in place; check for `.~lock.ummitos-how-it-works.pptx#` first.
 - `cannot read <file> at <rev>` means `$UMMITOS_REPO` is wrong or lacks `REV`.
 - A section name may not come back after another section; the build throws.
+- `build.pictures`: every picture in `assets/` is 2560x1440. Ten are real screenshots from `stills/capture.sh` (the running shell, opened with `qs -c ummitos ipc call`, shot with grim, private parts painted over by its REDACT table; raw unredacted PNGs stay in the git-ignored `stills/out/`). Six are drawn from the film's code by `stills/stills.sh` (`stills/surfaces/`). The two scripts own disjoint names, so neither overwrites the other. Tests use `desktop.jpg` and `menu.png` as fixtures.
