@@ -12,7 +12,7 @@ export type Slide =
   | { kind: "picture"; section: string; title: string; shot: string; alt: string; caption: string; notes: string };
 
 export const slides: Slide[] = [
-  { kind: "cover", title: "How UmmItOS works", subtitle: "Arch, Hyprland and a desktop written in QML", shot: "desktop.jpg", alt: "The UmmItOS desktop: the bar, the weather card and a purple wave wallpaper",
+  { kind: "cover", title: "How UmmItOS works", subtitle: "Arch, Hyprland and a desktop written in QML", shot: "desktop.jpg", alt: "The UmmItOS desktop: the bar, the weather card and the UmmItOS logo wallpaper",
     notes: "UmmItOS v1.13.0, commit 54d43e8. Every code panel in this talk is read from that commit. Every picture is a frame of the UmmItOS film, drawn by code: the last slide says how." },
 
   { kind: "content", section: "What it is", title: "Arch plus Hyprland, plus a shell",
@@ -84,5 +84,5 @@ export const slides: Slide[] = [
     notes: "The live ISO starts straight into Hyprland and the shell and installs nothing (iso/README.md:3,17). iso/build.sh runs mkarchiso in a container and builds the AUR packages into a local repo. A user's clone updates to the newest release tag through release.sh update; a developer's branch keeps git pull --ff-only (settings/UpdatePage.qml:157)." },
   { kind: "content", section: "Try it", title: "Every picture here was code",
     points: ["No screen recording", "React redraws each QML surface", "Same curves and durations as Theme.qml", "Remotion renders frames in Chrome"],
-    notes: "The pictures in this talk are frames of the UmmItOS film (UmmItOS/Video, commit c5e3aa2). Its src/film/ui*.tsx files rebuild each surface from configs/quickshell, motion.ts copies Theme.qml's durations and curves, and Remotion renders each frame in headless Chrome. An earlier cut recorded the real screen with wl-screenrec (scripts/record.sh); the film replaced it. The film was drawn against older shell versions, so a surface can differ in detail from v1.13.0." },
+    notes: "The pictures in this talk are frames of the UmmItOS film (UmmItOS/Video, commit c5e3aa2). Its src/film/ui*.tsx files rebuild each surface from configs/quickshell, motion.ts copies Theme.qml's durations and curves, and Remotion renders each frame in headless Chrome. An earlier cut recorded the real screen with wl-screenrec (scripts/record.sh); the film replaced it. The film was drawn against older shell versions, so a surface can differ in detail from v1.13.0. For this talk every frame was rendered with UmmItOS.png, the desktop's first wallpaper, in place of the film's other three." },
 ];
