@@ -2,7 +2,6 @@
   "name": "hkpug-ummitos-presentation",
   "private": true,
   "scripts": {
-    "media": "bash media.sh",
     "build": "bun build.js"
   },
   "dependencies": {
