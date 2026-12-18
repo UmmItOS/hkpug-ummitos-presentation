@@ -185,10 +185,24 @@ export function roundGlass(xml: string): string {
   });
 }
 
+// Hyprland's active_border (configs/hypr/hyprland/appearance.lua:16): four colours at 45 degrees.
+export const WINDOW_BORDER = ["A594F9", "CDC1FF", "24273A", "8AADF4"];
+
+/* A shape named "... frame" is a window's border: its fill becomes the WINDOW_BORDER gradient, which pptxgenjs cannot write. */
+export function windowBorders(xml: string): string {
+  const stops = WINDOW_BORDER.map((c, i) => `<a:gs pos="${Math.round((i * 100000) / (WINDOW_BORDER.length - 1))}"><a:srgbClr val="${c}"/></a:gs>`).join("");
+  const grad = `<a:gradFill rotWithShape="1"><a:gsLst>${stops}</a:gsLst><a:lin ang="2700000" scaled="0"/></a:gradFill>`;
+  return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (sp) => {
+    if (!/<p:cNvPr\b[^>]*\bname="[^"]* frame"/.test(sp)) return sp;
+    if (!/<a:solidFill>[\s\S]*?<\/a:solidFill>/.test(sp)) throw new Error("a window frame without a fill to replace");
+    return sp.replace(/<a:solidFill>[\s\S]*?<\/a:solidFill>/, grad);
+  });
+}
+
 // pptxgenjs cannot set theme colours or embed fonts, and writes some paragraphs the schema rejects, so finish the saved file here.
 export async function finish(file: string, theme: Theme): Promise<void> {
   const zip = await JSZip.loadAsync(readFileSync(file)), part = "ppt/theme/theme1.xml";
-  for (const f of zip.file(/^ppt\/.*\.xml$/)) zip.file(f.name, roundGlass(onePPr(await f.async("string"))));
+  for (const f of zip.file(/^ppt\/.*\.xml$/)) zip.file(f.name, windowBorders(roundGlass(onePPr(await f.async("string")))));
   const themeFile = zip.file(part);
   if (!themeFile) throw new Error("no " + part + " in the deck");
   const xml = await themeFile.async("string"), re = /<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/;

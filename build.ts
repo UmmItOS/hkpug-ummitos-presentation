@@ -14,6 +14,9 @@ const THEME: Theme = { name: "UmmItOS", colors: {
 // Slide geometry in inches. Each slide: the screen blurred across the whole slide, the sharp screen whole on the right
 // as a floating window, and the title and points in a column on the left, clear of it.
 const W = 13.333, H = 7.5, M = 0.6, SCRIM = 5.45, GLASS_R = 0.22;
+// A window here is drawn as Hyprland draws one (configs/hypr/hyprland/appearance.lua): 20px rounding and a 3px border in
+// its active_border gradient, finish() paints a shape named "... frame". Pixels are the slide's, 1920 across.
+const PX = W / 1920, ROUND = 20 * PX, BORDER = 3 * PX;
 const TEXT_W = 4.6, POINTS_Y = 2.45, SHOT_X = M + TEXT_W + 0.45, SHOT_W = W - SHOT_X - M, SHOT_H = SHOT_W * 9 / 16;
 // With code, the screen moves up and the code card floats over its lower edge.
 const CODE_X = SHOT_X + 0.35, CODE_TOP = 2.6;
@@ -60,9 +63,12 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   };
   const blurred = (shot: string) => join(import.meta.dir, "assets", "blur", shot.replace(/\.\w+$/, ".jpg"));
   // A rounded card with a shadow. Named "<picture> outline", it sits behind that picture and finish() gives the picture its corners.
-  const card = (s: S, b: Box, name: string, fill: PptxGenJS.ShapeFillProps, line?: PptxGenJS.ShapeLineProps) =>
-    s.addShape(SH.roundRect, { ...b, rectRadius: GLASS_R, fill, line: line ?? { type: "none" }, objectName: name,
+  const card = (s: S, b: Box, name: string, fill: PptxGenJS.ShapeFillProps, line?: PptxGenJS.ShapeLineProps, r = GLASS_R) =>
+    s.addShape(SH.roundRect, { ...b, rectRadius: r, fill, line: line ?? { type: "none" }, objectName: name,
       shadow: { type: "outer", color: "000000", opacity: 0.55, blur: 24, offset: 8, angle: 90 } });
+  // The Hyprland border: a gradient-filled shape just outside b, with the shadow; what fills b is drawn over it.
+  const window = (s: S, b: Box, name: string) =>
+    card(s, { x: b.x - BORDER, y: b.y - BORDER, w: b.w + 2 * BORDER, h: b.h + 2 * BORDER }, name + " frame", { color: BG }, undefined, ROUND + BORDER);
   // Frosted glass: the slide's picture blurred and dimmed (stills/blur.sh), cropped to the box so it lines up with the screen behind.
   const glass = (s: S, shot: string, b: Box, name: string) => {
     card(s, b, name + " outline", { color: BG }, { color: "FFFFFF", transparency: 78, width: 1 });
@@ -77,7 +83,8 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     const { w: iw, h: ih } = imageSize(readFileSync(asset(d.shot))), k = Math.min(SHOT_W / iw, SHOT_H / ih), w = iw * k, h = ih * k;
     const b = { x: SHOT_X + (SHOT_W - w) / 2, y: (withCode ? 0.5 : (H - SHOT_H) / 2) + (SHOT_H - h) / 2, w, h };
     // A thin rim just outside the screen, so the window stands off the blur behind it.
-    card(s, { x: b.x - 0.03, y: b.y - 0.03, w: b.w + 0.06, h: b.h + 0.06 }, "Image " + d.shot + " outline", { color: BG }, { color: "FFFFFF", transparency: 70, width: 1 });
+    window(s, b, "Image " + d.shot);
+    card(s, b, "Image " + d.shot + " outline", { color: BG }, undefined, ROUND);
     s.addImage({ path: asset(d.shot), ...b, altText: d.alt, objectName: "Image " + d.shot });
     s.addText(d.title, { placeholder: "title", ...zh(d.title) });
     return s;
@@ -120,7 +127,8 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     const label = `${file}:${from === to ? from : from + "-" + to}`;
     // Anchored to the box's bottom, so a short panel covers less of the screen above it.
     box = { ...box, y: box.y + box.h - h };
-    card(s, { ...box, h }, `Code panel ${file}:${from}`, { color: PANEL, transparency: 4 }, { color: "accent6", width: 1 });
+    window(s, { ...box, h }, `Code panel ${file}:${from}`);
+    card(s, { ...box, h }, `Code panel ${file}:${from}`, { color: PANEL }, undefined, ROUND);
     T(s, label, { x: box.x + padX, y: box.y + 0.06, w: box.w - 2 * padX, h: headH - 0.06, fontSize: 16, bold: true, color: "accent2", valign: "middle", objectName: `Code source ${file}:${from}` });
     const runs: PptxGenJS.TextProps[] = [];
     rows.forEach(({ number, text, colors }, r) => {
@@ -150,7 +158,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         const s = full(d, !!d.code), h = H - M - POINTS_Y, size = pointsSize(d.points, TEXT_W, h, 26);
         T(s, d.points.map((p, i) => ({ text: p, options: { bullet: { indent: 22 }, breakLine: i < d.points.length - 1 } })),
           { x: M, y: POINTS_Y, w: TEXT_W, h, fontSize: size, paraSpaceAfter: size * 0.6, objectName: "Points" });
-        if (d.code) code(s, d.code.file, d.code.from, d.code.to, { x: CODE_X, y: CODE_TOP, w: W - CODE_X - 0.3, h: H - 0.35 - CODE_TOP });
+        if (d.code) code(s, d.code.file, d.code.from, d.code.to, { x: CODE_X, y: CODE_TOP, w: W - CODE_X - 0.3, h: H - 0.55 - CODE_TOP }); // ends above the slide number
         return;
       }
       case "picture": {

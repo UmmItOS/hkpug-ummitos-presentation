@@ -12,7 +12,7 @@ const code = (file: string, from: number, to: number): Extract<Slide, { kind: "c
 // Each range lands one case of the size rule, as measured at REV 54d43e8 in the 7.03 in code card under the screen.
 const SHORT = code("configs/quickshell/shell.qml", 47, 51); // 5 lines of at most 29 characters
 const WIDE = code("configs/quickshell/displays/Displays.qml", 60, 62); // a 36-character line: with its number, wider than the panel at 20pt
-const LONG = code("configs/quickshell/shell.qml", 40, 45); // shell lines up to 103 characters wrap at every size
+const LONG = code("configs/quickshell/shell.qml", 40, 43); // shell lines up to 103 characters wrap at every size
 const TALL = code("configs/quickshell/shell.qml", 4, 20); // 17 short imports: too tall for the code card at 16pt
 const TOO_TALL = code("configs/quickshell/shell.qml", 4, 30); // 27 short imports: too tall for the code card even at 12pt
 

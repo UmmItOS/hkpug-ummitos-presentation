@@ -77,6 +77,21 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
     }
   });
 
+  // Windows look like Hyprland's: its active_border gradient (appearance.lua:16) just outside the screen and the code card.
+  test("the screen and each code card sit in a frame filled with Hyprland's active border gradient", () => {
+    const want = ["A594F9", "CDC1FF", "24273A", "8AADF4"];
+    for (const [i, s] of list.entries()) {
+      if (s.kind === "cover") continue;
+      const names = ["Image " + s.shot, ...(s.kind === "content" && s.code ? [`Code panel ${s.code.file}:${s.code.from}`] : [])];
+      for (const n of names) {
+        const frame = shape(xml[i] ?? "", n + " frame"), inner = box(shape(xml[i] ?? "", n)), f = box(frame);
+        const stops = [...frame.matchAll(/<a:gs pos="\d+"><a:srgbClr val="(\w+)"\/><\/a:gs>/g)].map(([, c]) => c);
+        expect({ n, stops, around: f.x < inner.x && f.y < inner.y && f.x + f.w > inner.x + inner.w && f.y + f.h > inner.y + inner.h })
+          .toEqual({ n, stops: want, around: true });
+      }
+    }
+  });
+
   test("a code card keeps clear of the points and inside the slide", async () => {
     const [cx = 0, cy = 0] = await size();
     for (const [i, s] of list.entries()) {

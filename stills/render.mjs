@@ -1,5 +1,6 @@
 // node render.mjs <outDir> <scale> name=scene:beat ...
-// Bundles entry.tsx once, then renders one PNG per moment to <outDir>/<name>.png. FastfetchStill:0 is the fastfetch frame.
+// Bundles entry.tsx once, then renders one PNG per moment to <outDir>/<name>.png. FastfetchStill:0 is the fastfetch frame;
+// <Name>:0 is stills/surfaces/<Name>.tsx over its base moment.
 // Env: VIDEO (the Video repo, whose node_modules and src/ it uses), PUBLIC (the public dir to serve), BROWSER (a Chrome
 // headless shell). stills.sh sets all three.
 import { createRequire } from "node:module";
@@ -25,7 +26,8 @@ const serveUrl = await bundle({
 for (const m of moments) {
   const [name, moment] = m.split("=");
   const [scene, beat] = moment.split(":");
-  const id = scene === "FastfetchStill" ? "Fetch" : "Screen";
+  // A film scene is lower case; an upper-case name is a surface in stills/surfaces/.
+  const id = scene === "FastfetchStill" ? "Fetch" : /^[A-Z]/.test(scene) ? scene : "Screen";
   const inputProps = { scene, beat: Number(beat) };
   const composition = await selectComposition({ serveUrl, id, inputProps, browserExecutable: BROWSER });
   await renderStill({ serveUrl, composition, frame: 0, inputProps, output: path.resolve(outDir, `${name}.png`), scale: Number(scale), browserExecutable: BROWSER, imageFormat: "png" });
