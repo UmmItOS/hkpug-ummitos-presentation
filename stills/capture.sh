@@ -15,8 +15,6 @@ set -euo pipefail
 SHOTS=(
   "desktop          -                        -"
   "fastfetch-kitty  kitty:fastfetch          -"
-  "kitty-archinstall kitty:show=archinstall-silent -"
-  "kitty-first-boot kitty:show=first-boot    -"
   "lock             lock:preview             lock:preview"
   "cheat-sheet      cheatsheet:toggle        cheatsheet:close"
   "launcher         launcher:apps            launcher:close"
@@ -66,11 +64,8 @@ for row in "${SHOTS[@]}"; do
   kpid=""
   if [[ $op == kitty:* ]]; then # a real kitty running the command; this script starts it and stops it by pid
     # Hyprland starts it, so fastfetch sees kitty as its terminal and the window does not inherit this shell's environment
-    cmd=${op#kitty:} font=()
-    # show=NAME prints stills/text/NAME.txt, in a bigger font so a projector can read it (lines are under 80 columns)
-    [[ $cmd == show=* && ! -f $DECK/stills/text/${cmd#show=}.txt ]] && "$DECK/stills/text/make.sh" >/dev/null # derived from your evidence, not committed
-    [[ $cmd == show=* ]] && { cmd="cat $DECK/stills/text/${cmd#show=}.txt"; font=(-o "font_size=${SHOW_FONT:-26}"); }
-    hyprctl dispatch "hl.dsp.exec_cmd('kitty --class deck-shot ${font[*]} zsh -ic \"$cmd; sleep 120\"')" >/dev/null
+    cmd=${op#kitty:}
+    hyprctl dispatch "hl.dsp.exec_cmd('kitty --class deck-shot zsh -ic \"$cmd; sleep 120\"')" >/dev/null
     for _ in $(seq 40); do
       kpid=$(hyprctl clients -j | python3 -c "import sys,json; print(next((c['pid'] for c in json.load(sys.stdin) if c['class']=='deck-shot'), ''))")
       [[ -n $kpid ]] && break; sleep 0.25
