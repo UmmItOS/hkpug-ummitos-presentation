@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# QR codes for the author's sites on one 2560x1440 picture, over a blur of the desktop: assets/links.jpg and its blur.
+#   stills/qr.sh [URL LABEL]...      default: https://lamkin.me lamkin.me  https://ummit.dev ummit.dev
+# The QR codes come from the qrcode package, pinned, fetched by bunx into a temporary folder (nothing enters this repo).
+set -euo pipefail
+deck=$(cd "$(dirname "$0")/.." && pwd)
+args=("$@"); ((${#args[@]})) || args=(https://lamkin.me lamkin.me https://ummit.dev ummit.dev)
+((${#args[@]} % 2 == 0)) || { echo "qr: give URL LABEL pairs" >&2; exit 2; }
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+font=$(fc-match "sans:bold" file | sed 's/^:file=//')
+n=$((${#args[@]} / 2)); cardw=840; gap=280
+x=$(((2560 - n * cardw - (n - 1) * gap) / 2))
+cmd=(magick "$deck/assets/desktop.jpg" -blur 0x40 -modulate 45)
+for ((i = 0; i < n; i++)); do
+  url=${args[2 * i]}; label=${args[2 * i + 1]}
+  (cd "$work" && bunx qrcode@1.5.4 -o "qr$i.png" -w 760 -q 2 -d 000000FF -l FFFFFFFF "$url" </dev/null >/dev/null)
+  magick -size "${cardw}x1100" xc:none -fill white -draw "roundrectangle 0,0 $((cardw - 1)),$((cardw - 1)) 48,48" \
+    "$work/qr$i.png" -geometry +40+40 -composite -font "$font" -pointsize 100 -fill white -gravity south -annotate +0+30 "$label" "$work/card$i.png"
+  cmd+=("$work/card$i.png" -geometry "+$((x + i * (cardw + gap)))+150" -composite)
+done
+"${cmd[@]}" -strip -quality 90 "$deck/assets/links.jpg"
+"$deck/stills/blur.sh" | tail -1

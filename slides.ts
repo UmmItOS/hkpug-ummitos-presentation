@@ -17,9 +17,9 @@ export const slides: Slide[] = [
     notes: "UmmItOS v1.13.0, commit 54d43e8. Every code panel in this talk is read from that commit. Most pictures are screenshots of the running shell; the slide before Try it says which and how." },
 
   { kind: "content", section: "Background", title: "Hi, I'm Leon LAM",
-    points: ["InfoSec", "CTF player: HeapUnderflow CTF, ICEDTEA CTF", "Cert: PT1", "Forensics, reverse engineering, wireless attacks", "Arch ricing, web dev, DevOps, self-hosting"],
-    shot: "dashboard.jpg", alt: "The dashboard of the desktop the author uses every day",
-    notes: "Leon LAM. InfoSec. Plays CTF with HeapUnderflow CTF and ICEDTEA CTF. Holds the PT1 certificate. Likes computer forensics, Arch ricing and Linux, reverse engineering, wireless attacks, web development, DevOps and self-hosting servers. UmmItOS is where the Linux and ricing side went." },
+    points: ["InfoSec, cert: PT1", "CTF player: HeapUnderflow CTF, ICEDTEA CTF", "Forensics, reverse engineering, wireless attacks", "Arch ricing, Linux ~~femboy~~, web dev, DevOps, self-hosting"],
+    shot: "links.jpg", alt: "QR codes for lamkin.me and ummit.dev",
+    notes: "Leon LAM. InfoSec. Plays CTF with HeapUnderflow CTF and ICEDTEA CTF. Holds the PT1 certificate. Likes computer forensics, Arch ricing and Linux (femboy is struck through on the slide, on purpose), reverse engineering, wireless attacks, web development, DevOps and self-hosting servers. The QR codes open lamkin.me and ummit.dev (stills/qr.sh makes the picture). UmmItOS is where the Linux and ricing side went." },
   { kind: "content", section: "Why", title: "Why build my own distro?",
     points: ["Because it is fun", "Because no one had made one", "Because it sounds cool", "Awesome to maintain what I use daily"],
     shot: "sao-menu.jpg", alt: "The Sword Art Online menu, one of the fun parts of the desktop",
