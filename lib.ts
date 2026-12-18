@@ -57,6 +57,8 @@ export function* wrap<C>(line: string, colors: C[], max: number, number: string,
   let rest = line, rc = colors, n = number;
   while (rest.length > max) {
     let k = rest.lastIndexOf(" ", max);
+    // No space to break at: cut after the last bracket, comma or dot rather than inside a name.
+    if (k <= lead + 4) k = Math.max(...["(", ",", "."].map((c) => rest.lastIndexOf(c, max - 1) + 1));
     if (k <= lead + 4) k = max;
     yield { number: n, text: rest.slice(0, k), colors: rc.slice(0, k) };
     const tail = rest.slice(k).trimStart();
