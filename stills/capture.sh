@@ -16,6 +16,7 @@ SHOTS=(
   "desktop          -                        -"
   "fastfetch-kitty  kitty:fastfetch          -"
   "lock             lock:preview             lock:preview"
+  "lock-alarm       lock:alarm               lock:preview"   # no lock; plays the siren and starts the camera, if there is one
   "cheat-sheet      cheatsheet:toggle        cheatsheet:close"
   "launcher         launcher:apps            launcher:close"
   "dashboard        dashboard:tab=0          dashboard:close"
@@ -83,7 +84,7 @@ done
 # smooth gradient there); blur = frost the box. Both run on a copy, so $RAW stays untouched.
 REDACT=(
   "* fill 2170 740 390 700"      # desktop account cards and the "Activate Linux" mark over them
-  "lock blur 1240 1005 80 40"    # user name on the lock screen
+  "lock* blur 1240 1005 80 40"   # user name on the lock screen
   "displays blur 1012 848 140 30" # monitor serial
   "fastfetch-kitty blur 700 86 230 34"  # user @ host
   "fastfetch-kitty blur 1040 812 170 36" # VPN address
@@ -95,7 +96,7 @@ redact() { # in.png name -> out.png
   for r in "${REDACT[@]}"; do
     read -r n k x y w h <<<"$r"
     [[ $name == $n ]] || continue
-    [[ $n == "*" && ( $name == lock || $name == *kitty* ) ]] && continue
+    [[ $n == "*" && ( $name == lock* || $name == *kitty* ) ]] && continue
     if [[ $k == fill ]]; then
       magick "$out" \( "$out" -crop 1x"$h"+$((x - 20))+"$y" +repage -scale "${w}x${h}!" -blur 0x6 \) -geometry +"$x"+"$y" -composite "$out"
     else
