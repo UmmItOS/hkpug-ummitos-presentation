@@ -26,10 +26,10 @@ export type Row<C> = { number: string; text: string; colors: C[] };
 /* The UmmItOS checkout code is read from: $UMMITOS_REPO, or ../UmmItOS beside this repo. */
 export const ummitosRepo = (): string => process.env.UMMITOS_REPO ?? join(import.meta.dir, "..", "UmmItOS");
 
-/* The lines of file at rev in repo. */
+/* The lines of file at rev in repo; a final newline ends the last line, it does not start another. */
 export function gitShow(repo: string, rev: string, file: string): string[] {
   try {
-    return execFileSync("git", ["-C", repo, "show", `${rev}:${file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).split("\n");
+    return execFileSync("git", ["-C", repo, "show", `${rev}:${file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).replace(/\n$/, "").split("\n");
   } catch (e) {
     const why = e instanceof Error ? e.message.split("\n")[0] : String(e);
     throw new Error(`cannot read ${file} at ${rev} from ${repo} (set UMMITOS_REPO to the UmmItOS checkout): ${why}`);
