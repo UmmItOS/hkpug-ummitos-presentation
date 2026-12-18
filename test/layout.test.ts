@@ -15,7 +15,8 @@ const CODE = content("Points beside code", ["One point"], { code: { file: "confi
 const PICTURE: Slide = { kind: "picture", section: "A", title: "A picture", shot: "displays.jpg", alt: "a", caption: "A caption", notes: "n" };
 const COVER: Slide = { kind: "cover", title: "How UmmItOS works", subtitle: "A subtitle", shot: "desktop.jpg", alt: "a", notes: "n" };
 const CJK = content("鎖機: a Cantonese title", ["Lock screen: 鎖機 (HK), 鎖定螢幕 (TW)", "English only"]);
-const FIXTURE = [COVER, POINTS, PORTRAIT, CODE, PICTURE, CJK];
+const STRUCK = content("A struck word", ["Plain", "Linux ~~struck~~ out", "Ends ~~struck~~"]);
+const FIXTURE = [COVER, POINTS, PORTRAIT, CODE, PICTURE, CJK, STRUCK];
 
 type Points = { size: number; anchor: string; box: ReturnType<typeof box> };
 const points = (xml: string): Points => {
@@ -55,6 +56,15 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
       const cropped = /<a:srcRect\b[^>]*\b[lrtb]="[1-9]/.test(pic);
       expect({ title: s.title, cropped, inSlide: inSlide(b, cx, cy), clear: b.x >= text.x + text.w, titled: title })
         .toEqual({ title: s.title, cropped: false, inSlide: true, clear: true, titled: true });
+    }
+  });
+
+  test("each point is one paragraph, and a ~~struck~~ part is a struck-through run", () => {
+    for (const [i, s] of list.entries()) {
+      if (s.kind !== "content") continue;
+      const el = shape(xml[i] ?? "", "Points");
+      expect({ title: s.title, paragraphs: (el.match(/<a:p>/g) ?? []).length, struck: (el.match(/strike="sngStrike"/g) ?? []).length })
+        .toEqual({ title: s.title, paragraphs: s.points.length, struck: (s.points.join("").match(/~~.+?~~/g) ?? []).length });
     }
   });
 

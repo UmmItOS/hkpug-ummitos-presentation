@@ -26,10 +26,16 @@ type Box = { x: number; y: number; w: number; h: number };
 export type Panel = { label: string; size: number; rows: number };
 
 /* Points as bullets, at the largest size from top down to 24pt whose estimated height fits the box. */
+/* One point as text runs: `~~text~~` is struck through. The bullet sits on the first run (a bullet on a later run starts a new paragraph) and the paragraph ends on the last run. */
+function pointRuns(p: string, last: boolean): PptxGenJS.TextProps[] {
+  const parts = p.split(/~~(.+?)~~/).map((text, i) => ({ text, strike: i % 2 === 1 })).filter((r) => r.text !== "");
+  return parts.map((r, i) => ({ text: r.text, options: { ...(i === 0 && { bullet: { indent: 22 } }), ...(r.strike && { strike: "sngStrike" as const }), breakLine: !last && i === parts.length - 1 } }));
+}
+
 function pointsSize(points: string[], w: number, h: number, top: number): number {
   for (let size = top; size >= 24; size--) {
     const perLine = Math.floor(((w - 0.45) * 72) / (size * 0.56));
-    const lines = points.reduce((n, p) => n + Math.ceil(p.length / perLine), 0);
+    const lines = points.reduce((n, p) => n + Math.ceil(p.replaceAll("~~", "").length / perLine), 0);
     if (lines * size * 1.2 / 72 + (points.length - 1) * size * 0.6 / 72 <= h) return size;
   }
   throw new Error(`points do not fit at 24pt: ${points.join(" / ")}`);
@@ -156,7 +162,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
       }
       case "content": {
         const s = full(d, !!d.code), h = H - M - POINTS_Y, size = pointsSize(d.points, TEXT_W, h, 26);
-        T(s, d.points.map((p, i) => ({ text: p, options: { bullet: { indent: 22 }, breakLine: i < d.points.length - 1 } })),
+        T(s, d.points.flatMap((p, i) => pointRuns(p, i === d.points.length - 1)),
           { x: M, y: POINTS_Y, w: TEXT_W, h, fontSize: size, paraSpaceAfter: size * 0.6, objectName: "Points" });
         if (d.code) code(s, d.code.file, d.code.from, d.code.to, { x: CODE_X, y: CODE_TOP, w: W - CODE_X - 0.3, h: H - 0.55 - CODE_TOP }); // ends above the slide number
         return;

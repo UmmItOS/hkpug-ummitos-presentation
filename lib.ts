@@ -164,13 +164,15 @@ export async function embedFonts(zip: JSZip): Promise<void> {
 }
 
 /* A DrawingML paragraph holds at most one a:pPr, as its first child (CT_TextParagraph). pptxgenjs 4.0.1 writes one
-   before every run of a paragraph, so a row of code in several colours has several. Keep one; throw if they differ. */
+   before every run of a paragraph, so a row of code in several colours has several. Keep the first; throw if they differ,
+   except that a later run with no paragraph options gets a plain no-bullet one, which gives way to a bulleted first. */
 export function onePPr(xml: string): string {
   const pPr = /<a:pPr\b(?:[^>]*\/>|[^>]*>[\s\S]*?<\/a:pPr>)/g;
   return xml.replace(/<a:p>([\s\S]*?)<\/a:p>/g, (p, body: string) => {
     const props = body.match(pPr) ?? [];
     if (!props[0]) return p;
-    if (new Set(props).size > 1) throw new Error("one paragraph's runs ask for different paragraph properties: " + props.join(" "));
+    const plain = (x: string) => x.includes("<a:buNone/>");
+    if (new Set(props).size > 1 && (plain(props[0]) || props.slice(1).some((x) => x !== props[0] && !plain(x)))) throw new Error("one paragraph's runs ask for different paragraph properties: " + props.join(" "));
     return `<a:p>${props[0]}${body.replace(pPr, "")}</a:p>`;
   });
 }
