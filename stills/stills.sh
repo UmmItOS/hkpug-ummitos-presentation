@@ -13,7 +13,6 @@ set -euo pipefail
 # tenth of the film's 16:10 screen (empty desktop, the watermark) is left out. A moment is a film scene:beat, or a
 # stills/surfaces/<Name>.tsx drawn over a film moment (Name starts upper case).
 STILLS=(
-  "fastfetch-kitty    FastfetchStill:0     0,0,2560,1440"
   "setup-run          SetupRun:0           0,0,2560,1440"
   "install-menu       InstallMenu:0        0,0,2560,1440"
   "nested-test      NestedTest:0         0,0,2560,1440"

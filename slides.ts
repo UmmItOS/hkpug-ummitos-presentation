@@ -18,7 +18,7 @@ export const slides: Slide[] = [
 
   { kind: "content", section: "What it is", title: "Arch plus Hyprland, plus a shell",
     points: ["Arch Linux underneath, not a new base", "A bash installer and a dotfiles bundle", "A desktop shell written in QML", "English, Cantonese, Taiwanese Mandarin"],
-    shot: "fastfetch-kitty.jpg", alt: "fastfetch in kitty: Arch Linux, Hyprland, Quickshell",
+    shot: "fastfetch-kitty.jpg", alt: "The real kitty running fastfetch: Arch Linux, Hyprland 0.57, Quickshell, with the UmmItOS logo",
     notes: "It is billed as the first Hong Kong Linux distribution, but the OS underneath is Arch (CLAUDE.md:7). The shell runs on Quickshell and speaks English, written Cantonese and Taiwanese Mandarin (README.md:6). The licence is AGPLv3." },
   { kind: "content", section: "What it is", title: "One shell replaced seven tools",
     points: ["In: bar, launcher, notifications, lock, settings", "Out: waybar, swaync, rofi, wlogout", "Out: swww, hyprshot, hyprlock", "hypridle stays and locks through the shell"],
@@ -86,9 +86,9 @@ export const slides: Slide[] = [
     notes: "There is no CI apart from a review bot (CLAUDE.md:63). lint.py runs as a Claude Code PreToolUse hook on the Bash tool, so it checks the commits an agent makes, not a person's own git commit (.claude/settings.json:3-12, CLAUDE.md:85). The .mjs checks lift functions out of the QML and run them in node; two scripts run the real shell in the stack. The lock model checks nothing unlocks without a password that passed PAM. A ledger row is 'proven' when its check passes now and fails on the code before the fix." },
 
   { kind: "content", section: "About these pictures", title: "Pictures: real screenshots, a few drawn",
-    points: ["Taken from the live 2560x1440 shell", "qs ipc opens each surface, grim shoots", "Account cards and names are painted out", "Installer and test pictures are drawn"],
+    points: ["Taken from the live 2560x1440 shell", "qs ipc opens each surface, grim shoots", "Account cards and names are painted out", "Installer, test and docs pictures are drawn"],
     shot: "dashboard.jpg", alt: "The real dashboard: date, calendar and now playing",
-    notes: "Ten pictures are real screenshots of the running shell on a 2560x1440 screen. stills/capture.sh opens each surface through the shell's own IPC (qs -c ummitos ipc call), shoots with grim, and paints over what is private: the desktop's account cards, the lock screen's user name and the monitor serial. Six pictures are drawn, not shot, because the real thing would run an installer or needs a mouse click: the fastfetch and installer screens, the nested test, the lint block and the docs site (stills/surfaces, from the UmmItOS film's code)." },
+    notes: "Eleven pictures are real screenshots of the running shell on a 2560x1440 screen. stills/capture.sh opens each surface through the shell's own IPC (qs -c ummitos ipc call), shoots with grim, and paints over what is private: the desktop's account cards, the lock screen's user name, the monitor serial, and fastfetch's user, host and VPN address. Five pictures are drawn, not shot, because the real thing would run an installer or needs a mouse click: the two installer screens, the nested test, the lint block and the docs site (stills/surfaces, from the UmmItOS film's code)." },
 
   { kind: "content", section: "Try it", title: "Try it live, then update by release tag",
     points: ["github.com/UmmItOS/UmmItOS", "The live ISO boots into the desktop", "No installer on it, on purpose", "Your clone updates to the newest vX.Y.Z tag"],

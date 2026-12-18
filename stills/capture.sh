@@ -14,6 +14,7 @@ set -euo pipefail
 # name             open (ipc target:function[=arg])   close
 SHOTS=(
   "desktop          -                        -"
+  "fastfetch-kitty  kitty:fastfetch          -"
   "lock             lock:preview             lock:preview"
   "cheat-sheet      cheatsheet:toggle        cheatsheet:close"
   "launcher         launcher:apps            launcher:close"
@@ -60,9 +61,20 @@ taken=()
 for row in "${SHOTS[@]}"; do
   read -r name op cl <<<"$row"
   wanted "$name" || continue
-  if [[ $op != - ]]; then ipc "$op" >/dev/null; open=$cl; sleep "$WAIT"; fi
+  kpid=""
+  if [[ $op == kitty:* ]]; then # a real kitty running the command; this script starts it and stops it by pid
+    # Hyprland starts it, so fastfetch sees kitty as its terminal and the window does not inherit this shell's environment
+    hyprctl dispatch "hl.dsp.exec_cmd('kitty --class deck-shot zsh -ic \"${op#kitty:}; sleep 120\"')" >/dev/null
+    for _ in $(seq 40); do
+      kpid=$(hyprctl clients -j | python3 -c "import sys,json; print(next((c['pid'] for c in json.load(sys.stdin) if c['class']=='deck-shot'), ''))")
+      [[ -n $kpid ]] && break; sleep 0.25
+    done
+    [[ -n $kpid ]] || die "kitty did not open"
+    sleep "$WAIT"; sleep 1
+  elif [[ $op != - ]]; then ipc "$op" >/dev/null; open=$cl; sleep "$WAIT"; fi
   grim -o "$MON" "$RAW/$name.png"
-  if [[ $op != - ]]; then ipc "$cl" >/dev/null; open=""; sleep 0.8; fi
+  if [[ -n $kpid ]]; then kill "$kpid" 2>/dev/null || true; wait "$kpid" 2>/dev/null || true; sleep 0.8
+  elif [[ $op != - ]]; then ipc "$cl" >/dev/null; open=""; sleep 0.8; fi
   taken+=("$name"); echo "captured $name"
 done
 
@@ -72,6 +84,9 @@ REDACT=(
   "* fill 2170 740 390 700"      # desktop account cards and the "Activate Linux" mark over them
   "lock blur 1240 1005 80 40"    # user name on the lock screen
   "displays blur 1012 848 140 30" # monitor serial
+  "fastfetch-kitty blur 700 86 230 34"  # user @ host
+  "fastfetch-kitty blur 1040 812 170 36" # VPN address
+  "fastfetch-kitty fill 2150 80 380 650" # the account cards, ghosted through the window
 )
 redact() { # in.png name -> out.png
   local in=$1 name=$2 out=$RAW/.redacted.png r n k x y w h
@@ -79,7 +94,7 @@ redact() { # in.png name -> out.png
   for r in "${REDACT[@]}"; do
     read -r n k x y w h <<<"$r"
     [[ $n == "*" || $n == "$name" ]] || continue
-    [[ $name == lock && $k == fill ]] && continue
+    [[ $n == "*" && ( $name == lock || $name == fastfetch-kitty ) ]] && continue
     if [[ $k == fill ]]; then
       magick "$out" \( "$out" -crop 1x"$h"+$((x - 20))+"$y" +repage -scale "${w}x${h}!" -blur 0x6 \) -geometry +"$x"+"$y" -composite "$out"
     else
