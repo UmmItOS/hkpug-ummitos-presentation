@@ -5,14 +5,12 @@ export const REV = "54d43e8";
 
 // A few lines of a file in the UmmItOS repo at REV, shown over a slide's picture.
 export type Code = { file: string; from: number; to: number };
-// Which side of the picture the title and points cover: the side where that screen is empty. Left by default.
-export type Side = "left" | "right";
 
 export type Slide =
   | { kind: "cover"; title: string; subtitle: string; shot: string; alt: string; notes: string }
-  // Every slide fills the screen with a picture in assets/: the whole UmmItOS screen at 16:9.
-  | { kind: "content"; section: string; title: string; points: string[]; shot: string; alt: string; panel?: Side; code?: Code; notes: string }
-  | { kind: "picture"; section: string; title: string; shot: string; alt: string; panel?: Side; caption: string; notes: string };
+  // Every slide shows a picture in assets/: the whole UmmItOS screen at 16:9.
+  | { kind: "content"; section: string; title: string; points: string[]; shot: string; alt: string; code?: Code; notes: string }
+  | { kind: "picture"; section: string; title: string; shot: string; alt: string; caption: string; notes: string };
 
 export const slides: Slide[] = [
   { kind: "cover", title: "How UmmItOS works", subtitle: "Arch, Hyprland and a desktop written in QML", shot: "desktop.jpg", alt: "The UmmItOS desktop with the UmmItOS logo wallpaper",
@@ -24,16 +22,16 @@ export const slides: Slide[] = [
     notes: "It is billed as the first Hong Kong Linux distribution, but the OS underneath is Arch (CLAUDE.md:7). The shell runs on Quickshell and speaks English, written Cantonese and Taiwanese Mandarin (README.md:6). The licence is AGPLv3." },
   { kind: "content", section: "What it is", title: "One shell replaced seven tools",
     points: ["In: bar, launcher, notifications, lock, settings", "Out: waybar, swaync, rofi, wlogout", "Out: swww, hyprshot, hyprlock", "hypridle stays and locks through the shell"],
-    panel: "right", shot: "lock-screen.jpg", alt: "The UmmItOS lock screen, drawn by the shell instead of hyprlock",
+    shot: "lock-screen.jpg", alt: "The UmmItOS lock screen, drawn by the shell instead of hyprlock",
     notes: "One Quickshell application draws the bar, notifications, wallpaper, launcher, dashboard, lock screen and settings (CLAUDE.md:10). hypridle is still separate; its lock command asks the shell to lock over IPC (configs/hypr/hypridle.conf:2, script/hypr/lock/lock.sh)." },
 
   { kind: "content", section: "Installing it", title: "Two ways to install",
     points: ["On Arch: setup.sh clones and runs the menu", "From the Arch ISO: Standard, or Full with LUKS", "First boot installs the newest release", "Then it reboots into the desktop"],
-    panel: "right", shot: "install-report.jpg", alt: "The update's report after a run, ending in Reboot now",
+    shot: "install-report.jpg", alt: "The update's report after a run, ending in Reboot now",
     notes: "On an existing Arch system, setup.sh installs git, builds paru-bin at a fixed AUR commit, clones with --recursive and runs install-menu.sh (setup.sh:26-86). In setup.sh, pacman runs only before paru exists. From the Arch ISO, install/archinstall/install.sh asks for Standard or Full encryption and checks the two scripts it downloads against fixed sha256 sums (install.sh:38, :71). On first boot, first-boot.sh clones the newest vX.Y.Z tag, runs install-menu.sh with UMMITOS_UNATTENDED=1 under a temporary sudo rule it deletes on exit (first-boot.sh:18-67), then disables itself and reboots (first-boot.sh:76-83)." },
   { kind: "content", section: "Installing it", title: "A six-step terminal checklist",
     points: ["Packages, AMD GPU, laptop, zsh, dotfiles, login", "AMD GPU and laptop steps untick when absent", "One failed step stops the rest", "Needs /etc/arch-release, refuses root"],
-    panel: "right", shot: "update-menu.jpg", alt: "The same terminal checklist, here for an update: pacman, AUR and oh-my-zsh",
+    shot: "update-menu.jpg", alt: "The same terminal checklist, here for an update: pacman, AUR and oh-my-zsh",
     notes: "define_steps builds the checklist (lib/install-flow.sh:56-77); the GPU step is AMD only and unticks when there is no AMD GPU. stop_on_fail ends the run at the first failure (lib/install-flow.sh:24), because a login screen without its packages would lock you out. It refuses root and any system without /etc/arch-release, so Arch-based systems pass (lib/install-flow.sh:116-123). install/packages_main lists 72 packages, 5 from the AUR." },
 
   { kind: "content", section: "Hyprland", title: "Hyprland's config is Lua",
@@ -63,7 +61,7 @@ export const slides: Slide[] = [
 
   { kind: "content", section: "The fun parts", title: "Super+M: a Sword Art Online menu",
     points: ["HP is battery, MP is free RAM", "Level is days of uptime plus one", "Buttons open real shell surfaces", "Or drag down from the left edge"],
-    panel: "right", shot: "sao-menu.jpg", alt: "The SAO menu with its Profile card: HP and MP bars",
+    shot: "sao-menu.jpg", alt: "The SAO menu with its Profile card: HP and MP bars",
     notes: "Super+M calls sao toggle (shortcuts.lua:22); a strip on the left edge opens it after an 80 px drag (sao/SaoEdge.qml:47-51, Theme.qml:718). HP is the battery and MP the free share of RAM (sao/SaoWindow.qml:16-19); the level is uptime in days plus one (SaoWindow.qml:551). Party opens the overview, Items the launcher, Option the settings (sao/Sao.qml:163-173). The film's card shows a fixed Lv. 13." },
   { kind: "content", section: "The fun parts", title: "Super+I: a GTA wheel converts pictures",
     points: ["Drop pictures, then click a slot", "PNG, JPG, WebP, AVIF, GIF, BMP, TIFF, ICO", "Success: MISSION PASSED", "Game sounds: symlinks to /dev/null"],
@@ -80,7 +78,7 @@ export const slides: Slide[] = [
 
   { kind: "content", section: "How it is tested", title: "Tested in a nested Hyprland",
     points: ["Own D-Bus, fake HOME, headless output", "The live shell is never touched", "25 feature recipes, most driven by IPC", "Screenshots and logs as evidence"],
-    panel: "right", shot: "health-check.jpg", alt: "The shell's health check of its own install",
+    shot: "health-check.jpg", alt: "The shell's health check of its own install",
     notes: "verify-ummitos runs the repo's shell as qs -c ummitos-test inside a nested Hyprland with its own D-Bus, runtime folder, fake HOME and a 1920x1080 headless output (.claude/skills/verify-ummitos/SKILL.md:8-13). A second qs -c ummitos would take the live one down with it (CLAUDE.md:65). The parent Hyprland only gets a window rule that hides the nested window. Most recipes open their surface through IPC, as a keybind does (features/README.md:14); 17 of the 25 call ipc.sh." },
   { kind: "content", section: "How it is tested", title: "No CI: a lint hook guards agent commits",
     points: ["Blocks with the file, line and fix", "29 check scripts, most without Qt", "TLA+ models: the lock and displays", "Bug ledger: 280 fixes, 14 with regression checks"],
@@ -94,6 +92,6 @@ export const slides: Slide[] = [
 
   { kind: "content", section: "Try it", title: "Try it live, then update by release tag",
     points: ["github.com/UmmItOS/UmmItOS", "The live ISO boots into the desktop", "No installer on it, on purpose", "Your clone updates to the newest vX.Y.Z tag"],
-    panel: "right", shot: "docs-site.jpg", alt: "docs.ummit.dev: install guides, docs and the changelog",
+    shot: "docs-site.jpg", alt: "docs.ummit.dev: install guides, docs and the changelog",
     notes: "The repo is github.com/UmmItOS/UmmItOS (setup.sh:65), with every version on its releases page. The live ISO starts straight into Hyprland and the shell and installs nothing (iso/README.md:3,17); iso/build.sh builds it with mkarchiso in a container, AUR packages included. A user's clone updates to the newest release tag through release.sh update; a developer's branch keeps git pull --ff-only (settings/UpdatePage.qml:157)." },
 ];

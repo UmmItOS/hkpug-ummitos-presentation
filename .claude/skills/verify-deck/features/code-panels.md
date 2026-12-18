@@ -1,6 +1,6 @@
 # Code panels
 
-A `content` slide with `code: { file, from, to }` (its text panel on the left) shows those source lines from UmmItOS on the right, under a 16pt `path:from-to` label, with line numbers, syntax colours, and text at 16pt or more unless the code is too tall for that.
+A `content` slide with `code: { file, from, to }` shows those source lines from UmmItOS on a card under the screen, on the right, under a 16pt `path:from-to` label, with line numbers, syntax colours, and text at 16pt or more unless the code is too tall for that.
 
 ## Sub-features
 

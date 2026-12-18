@@ -9,12 +9,12 @@ const EMU_PER_PT = 12700;
 const code = (file: string, from: number, to: number): Extract<Slide, { kind: "content" }> =>
   ({ kind: "content", section: "A", title: `${file}:${from}-${to}`, points: ["A point"], shot: "backdrop.jpg", alt: "a", code: { file, from, to }, notes: "n" });
 
-// Each range lands one case of the size rule, as measured at REV 54d43e8 in the 6.38 in panel beside the text panel.
+// Each range lands one case of the size rule, as measured at REV 54d43e8 in the 7.03 in code card under the screen.
 const SHORT = code("configs/quickshell/shell.qml", 47, 51); // 5 lines of at most 29 characters
 const WIDE = code("configs/quickshell/displays/Displays.qml", 60, 62); // a 36-character line: with its number, wider than the panel at 20pt
 const LONG = code("configs/quickshell/shell.qml", 40, 45); // shell lines up to 103 characters wrap at every size
-const TALL = code("configs/quickshell/shell.qml", 4, 24); // 21 short imports: too tall for the body at 16pt
-const TOO_TALL = code("configs/quickshell/shell.qml", 4, 30); // 27 short imports: too tall even at 12pt
+const TALL = code("configs/quickshell/shell.qml", 4, 20); // 17 short imports: too tall for the code card at 16pt
+const TOO_TALL = code("configs/quickshell/shell.qml", 4, 30); // 27 short imports: too tall for the code card even at 12pt
 
 /* The widest character of the code font, as a share of the font size, from its hhea and head tables. */
 const WIDEST = (() => {
@@ -107,9 +107,9 @@ describe("the code panel size", () => {
     expect(bad.map((p) => ({ label: p.label, sizes: p.source.sizes }))).toEqual([]);
   });
 
-  test("every row sits inside its panel, and the panel ends inside the body", () => {
+  test("every row sits inside its panel, and the panel ends inside the slide", () => {
     const out = [...talk, ...fixture()].filter(({ rows, rowH, panel, text, body }) =>
-      text.y < panel.y || text.y + rows.length * rowH > panel.y + panel.h || panel.y + panel.h > body.y + body.h);
+      text.y < panel.y || text.y + rows.length * rowH > panel.y + panel.h || panel.y + panel.h > 7.5 * 914400);
     expect(out.map((p) => p.label)).toEqual([]);
   });
 });

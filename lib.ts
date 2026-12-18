@@ -175,16 +175,13 @@ export function onePPr(xml: string): string {
   });
 }
 
-/* A picture named "Glass X" takes the outline of the shape named X on the same slide: pptxgenjs draws every picture as
-   a plain rectangle, so the frosted glass under a rounded card would show square corners past the card's edge. */
+/* A picture takes the outline of the shape named "<its name> outline" on the same slide, if there is one: pptxgenjs
+   draws every picture as a plain rectangle, so a picture over a rounded card would show square corners past it. */
 export function roundGlass(xml: string): string {
-  const geom = (name: string) => xml.split("<p:sp>").find((sp) => sp.includes(`name="${name}"`))?.match(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/)?.[0];
+  const geom = (name: string) => xml.split("<p:sp>").find((sp) => sp.includes(`name="${name} outline"`))?.match(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/)?.[0];
   return xml.replace(/<p:pic>[\s\S]*?<\/p:pic>/g, (pic) => {
-    const name = /name="Glass ([^"]*)"/.exec(pic)?.[1];
-    if (name === undefined) return pic;
-    const g = geom(name);
-    if (!g) throw new Error(`no shape named ${name} for its glass`);
-    return pic.replace(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/, g);
+    const g = geom(/<p:cNvPr\b[^>]*\bname="([^"]*)"/.exec(pic)?.[1] ?? "");
+    return g ? pic.replace(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/, g) : pic;
   });
 }
 

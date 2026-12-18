@@ -7,7 +7,7 @@ A presenter or maintainer runs bun and gets `ummitos-how-it-works.pptx` with one
 - `build.deps`: `bun install` installs pptxgenjs, jszip, typescript and the bun types from `bun.lock`.
 - `build.tests`: `bun run check` typechecks; `bun test` runs the unit tests, checks the slide data against `$UMMITOS_REPO`, and builds a deck into a temp file to check it.
 - `build.deck`: `bun run build` writes the pptx and prints `built`.
-- `build.kinds`: `build.ts` draws each `Slide["kind"]`: `cover` (full-bleed picture, scrim, title), `content` and `picture` (the whole screen as a full-bleed picture, with the title and bullets or caption on a frosted-glass card on its `panel` side, left by default, and any code panel on the other side; the glass is the same picture blurred by `stills/blur.sh` into `assets/blur/`, cropped to the card, with corners rounded in `finish()`).
+- `build.kinds`: `build.ts` draws each `Slide["kind"]`: `cover` (full-bleed picture, scrim, title), `content` and `picture` (the screen blurred across the slide from `assets/blur/`, made by `stills/blur.sh`; the sharp screen whole on the right as a rounded, shadowed window; the title and bullets or caption in a column on the left, clear of it; any code on a card floating over the screen's lower edge).
 
 ## How to get to it (user POV)
 

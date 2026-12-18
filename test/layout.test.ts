@@ -9,14 +9,13 @@ import { box, buildDeck, related, shape, slideOrder, type Deck } from "./pptx";
 const TOL = 914400 / 100;
 const content = (title: string, points: string[], more: Partial<Extract<Slide, { kind: "content" }>> = {}): Slide =>
   ({ kind: "content", section: "A", title, points, shot: "backdrop.jpg", alt: "a", notes: "n", ...more });
-const LEFT = content("Points on the left", ["Packages, AMD GPU, laptop, zsh", "One failed step stops the rest"]);
-const RIGHT = content("Points on the right of the screen", ["One point", "Two points"], { panel: "right" });
-const PORTRAIT = content("A portrait picture still fills the slide", ["One point"], { shot: "menu.png" });
+const POINTS = content("Points beside the screen", ["Packages, AMD GPU, laptop, zsh", "One failed step stops the rest"]);
+const PORTRAIT = content("A portrait picture keeps its shape", ["One point"], { shot: "menu.png" });
 const CODE = content("Points beside code", ["One point"], { code: { file: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 } });
-const PICTURE: Slide = { kind: "picture", section: "A", title: "A picture", shot: "displays.jpg", alt: "a", caption: "A caption", panel: "right", notes: "n" };
+const PICTURE: Slide = { kind: "picture", section: "A", title: "A picture", shot: "displays.jpg", alt: "a", caption: "A caption", notes: "n" };
 const COVER: Slide = { kind: "cover", title: "How UmmItOS works", subtitle: "A subtitle", shot: "desktop.jpg", alt: "a", notes: "n" };
 const CJK = content("鎖機: a Cantonese title", ["Lock screen: 鎖機 (HK), 鎖定螢幕 (TW)", "English only"]);
-const FIXTURE = [COVER, LEFT, RIGHT, PORTRAIT, CODE, PICTURE, CJK];
+const FIXTURE = [COVER, POINTS, PORTRAIT, CODE, PICTURE, CJK];
 
 type Points = { size: number; anchor: string; box: ReturnType<typeof box> };
 const points = (xml: string): Points => {
@@ -32,46 +31,58 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
     xml = await Promise.all((await slideOrder(deck)).map(({ part }) => deck.part(part)));
   }, 60_000);
 
-  // Every slide is the whole screen, with its title and points on a dark panel on one side and any code on the other.
-  test("each picture covers the whole slide", async () => {
-    const [cx = 0, cy = 0] = (/<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
-    for (const [i, s] of list.entries()) {
-      const b = box(shape(xml[i] ?? "", "Image " + s.shot));
-      expect({ title: s.title, covers: b.x <= 0 && b.y <= 0 && b.x + b.w >= cx - TOL && b.y + b.h >= cy - TOL }).toEqual({ title: s.title, covers: true });
-    }
-  });
+  // Every slide but the cover: the screen blurred across the slide, the sharp screen whole beside the text, never under it.
+  const size = async () => (/<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
+  const inSlide = (b: ReturnType<typeof box>, cx: number, cy: number) => b.x >= 0 && b.y >= 0 && b.x + b.w <= cx + TOL && b.y + b.h <= cy + TOL;
 
-  test("the points or caption sit inside the text panel, on the slide's side, at 28pt or less", async () => {
-    const [cx = 0] = (/<p:sldSz cx="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
+  test("a blurred copy of the screen covers the whole slide behind everything", async () => {
+    const [cx = 0, cy = 0] = await size();
     for (const [i, s] of list.entries()) {
       if (s.kind === "cover") continue;
-      const panel = box(shape(xml[i] ?? "", "Text panel")), text = box(shape(xml[i] ?? "", s.kind === "content" ? "Points" : "Caption"));
-      const inside = text.x >= panel.x && text.x + text.w <= panel.x + panel.w;
-      const side = panel.x + panel.w / 2 < cx / 2 ? "left" : "right";
-      const small = s.kind === "picture" || points(xml[i] ?? "").size <= 28;
-      expect({ title: s.title, inside, side, small }).toEqual({ title: s.title, inside: true, side: s.panel ?? "left", small: true });
+      const b = box(shape(xml[i] ?? "", "Backdrop")), first = /<p:(?:sp|pic)>[\s\S]*?name="([^"]*)"/.exec((xml[i] ?? "").split("<p:spTree>")[1] ?? "")?.[1];
+      expect({ title: s.title, covers: b.x <= 0 && b.y <= 0 && b.x + b.w >= cx - TOL && b.y + b.h >= cy - TOL, first })
+        .toEqual({ title: s.title, covers: true, first: "Backdrop" });
     }
   });
 
-  // The glass is the slide's own picture, blurred: it must show the part of the screen right behind its card.
-  test("each glass card shows the part of the screen behind it, with the card's corners", async () => {
-    const [cx = 0, cy = 0] = (/<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
-    for (const x of xml) for (const [, name] of x.matchAll(/name="Glass ([^"]*)"/g)) {
-      const pic = shape(x, "Glass " + name), card = box(shape(x, name ?? "")), at = box(pic);
+  test("the screen is shown whole, uncropped, inside the slide and clear of the title and points", async () => {
+    const [cx = 0, cy = 0] = await size();
+    for (const [i, s] of list.entries()) {
+      if (s.kind === "cover") continue;
+      const pic = shape(xml[i] ?? "", "Image " + s.shot), b = box(pic);
+      const text = box(shape(xml[i] ?? "", s.kind === "content" ? "Points" : "Caption"));
+      const title = /<p:ph\b[^>]*type="title"/.test(xml[i] ?? "");
+      const cropped = /<a:srcRect\b[^>]*\b[lrtb]="[1-9]/.test(pic);
+      expect({ title: s.title, cropped, inSlide: inSlide(b, cx, cy), clear: b.x >= text.x + text.w, titled: title })
+        .toEqual({ title: s.title, cropped: false, inSlide: true, clear: true, titled: true });
+    }
+  });
+
+  test("points are 26pt or less", () => {
+    for (const [i, s] of list.entries()) if (s.kind === "content") expect({ title: s.title, size: points(xml[i] ?? "").size <= 26 }).toEqual({ title: s.title, size: true });
+  });
+
+  // A picture with a shape named "<it> outline" takes that shape's rounded corners; glass also lines up with the screen behind it.
+  test("each framed picture has its outline's rounded corners, and the cover's glass shows the part of the screen behind it", async () => {
+    const [cx = 0, cy = 0] = await size();
+    for (const x of xml) for (const [, name = ""] of x.matchAll(/<p:cNvPr\b[^>]*name="([^"]*) outline"/g)) {
+      const pic = shape(x, name), card = box(shape(x, name + " outline")), at = box(pic);
+      expect({ name, round: /prst="roundRect"/.test(pic) }).toEqual({ name, round: true });
+      if (!/name="Title scrim"/.test(pic)) continue;
       const [l = 0, r = 0, t = 0, b = 0] = ["l", "r", "t", "b"].map((k) => Number(new RegExp(`<a:srcRect\\b[^>]*\\b${k}="(\\d+)"`).exec(pic)?.[1] ?? 0) / 100000);
       const near = (a: number, e: number) => Math.abs(a - e) < 0.002;
-      expect({ name, sameBox: at.x === card.x && at.y === card.y && at.w === card.w && at.h === card.h,
-        lines: near(l, card.x / cx) && near(r, 1 - (card.x + card.w) / cx) && near(t, card.y / cy) && near(b, 1 - (card.y + card.h) / cy),
-        round: /prst="roundRect"/.test(pic) })
-        .toEqual({ name, sameBox: true, lines: true, round: true });
+      expect({ sameBox: at.x === card.x && at.y === card.y && at.w === card.w && at.h === card.h,
+        lines: near(l, at.x / cx) && near(r, 1 - (at.x + at.w) / cx) && near(t, at.y / cy) && near(b, 1 - (at.y + at.h) / cy) })
+        .toEqual({ sameBox: true, lines: true });
     }
   });
 
-  test("a code panel stays off the text panel", () => {
+  test("a code card keeps clear of the points and inside the slide", async () => {
+    const [cx = 0, cy = 0] = await size();
     for (const [i, s] of list.entries()) {
       if (s.kind !== "content" || !s.code) continue;
-      const panel = box(shape(xml[i] ?? "", "Text panel")), code = box(shape(xml[i] ?? "", `Code panel ${s.code.file}:${s.code.from}`));
-      expect({ title: s.title, clear: code.x >= panel.x + panel.w }).toEqual({ title: s.title, clear: true });
+      const pts = box(shape(xml[i] ?? "", "Points")), code = box(shape(xml[i] ?? "", `Code panel ${s.code.file}:${s.code.from}`));
+      expect({ title: s.title, clear: code.x >= pts.x + pts.w, inSlide: inSlide(code, cx, cy) }).toEqual({ title: s.title, clear: true, inSlide: true });
     }
   });
 
