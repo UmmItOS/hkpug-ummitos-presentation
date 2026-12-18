@@ -12,7 +12,7 @@ const THEME: Theme = { name: "UmmItOS", colors: {
   hlink: "B27AF5", folHlink: "CCA5FE" } };
 
 // Slide geometry in inches: margins, the title band, and the body area below it.
-const W = 13.333, H = 7.5, M = 0.6, CW = W - 2 * M, TOP = 1.4, BODY_H = 6.95 - TOP;
+const W = 13.333, H = 7.5, M = 0.6, CW = W - 2 * M, TOP = 1.4, BODY_H = 6.95 - TOP, SCRIM = 5.45;
 // Points take less width beside code, so the code panel can use a readable size.
 const POINTS_W = 5.6, CODE_POINTS_W = 4.4, GAP = 0.4;
 const asset = (f: string) => join(import.meta.dir, "assets", f);
@@ -45,8 +45,8 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   const SH = pres.ShapeType, panels: Panel[] = [], repo = ummitosRepo();
 
   pres.defineSlideMaster({ title: "COVER", background: { color: BG }, objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 5.0, w: 9, h: 1.0, fontSize: 54, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: M, y: 6.1, w: 9, h: 0.5, fontSize: 24, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ] });
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 5.55, w: 9, h: 0.95, fontSize: 54, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: M, y: 6.55, w: 9, h: 0.5, fontSize: 24, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ] });
   pres.defineSlideMaster({ title: "CONTENT", background: { color: BG }, objects: [
     { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: CW, h: 0.75, fontSize: 36, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ],
     slideNumber: { x: 12.18, y: 7.05, w: 0.55, h: 0.28, fontSize: 10, color: DIM, align: "right" } });
@@ -115,7 +115,8 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         const { w: iw, h: ih } = imageSize(readFileSync(asset(d.shot)));
         const k = Math.max(W / iw, H / ih);
         s.addImage({ path: asset(d.shot), x: 0, y: 0, w: iw * k, h: ih * k, sizing: { type: "cover", w: W, h: H }, altText: d.alt, objectName: "Image " + d.shot });
-        s.addShape(SH.rect, { x: 0, y: 4.7, w: W, h: H - 4.7, fill: { color: BG, transparency: 25 }, objectName: "Title scrim" });
+        // Below the cover's logo (its base is 5.32in down), behind the title and subtitle.
+        s.addShape(SH.rect, { x: 0, y: SCRIM, w: W, h: H - SCRIM, fill: { color: BG, transparency: 25 }, objectName: "Title scrim" });
         s.addText(d.title, { placeholder: "title" });
         s.addText(d.subtitle, { placeholder: "body" });
         return;

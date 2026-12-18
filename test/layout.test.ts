@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { imageSize } from "../lib";
 import { slides, type Slide } from "../slides";
-import { box, buildDeck, shape, slideOrder, type Deck } from "./pptx";
+import { box, buildDeck, related, shape, slideOrder, type Deck } from "./pptx";
 
 const ASSETS = join(import.meta.dir, "../assets");
 // The widest picture: centred in the box beside points it would sit lower than the points, so top alignment shows.
@@ -17,7 +17,8 @@ const ALONE = content("Short points alone", ["Packages, AMD GPU, laptop, zsh", "
 const LONG = content("Long points alone", Array(5).fill("A point long enough to wrap across the whole width of the slide at 36pt"));
 const SHOT = content("Points beside a picture", ["One point", "Two points"], { shot: WIDE.f, alt: "a" });
 const CODE = content("Points beside code", ["One point"], { code: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 });
-const FIXTURE = [ALONE, LONG, SHOT, CODE];
+const COVER: Slide = { kind: "cover", title: "How UmmItOS works", subtitle: "A subtitle", shot: "desktop.jpg", alt: "a", notes: "n" };
+const FIXTURE = [COVER, ALONE, LONG, SHOT, CODE];
 
 type Points = { size: number; anchor: string; box: ReturnType<typeof box> };
 const points = (xml: string): Points => {
@@ -37,6 +38,21 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
     const got = list.flatMap((s, i) => (s.kind === "content" ? [{ title: s.title, ...points(xml[i] ?? "") }] : []));
     expect(got.map(({ title, size, anchor }) => ({ title, beside: size <= 28 && anchor === "t", alone: anchor === "ctr" })))
       .toEqual(list.flatMap((s) => (s.kind === "content" ? [{ title: s.title, beside: !!s.visual, alone: !s.visual }] : [])));
+  });
+
+  // The cover's logo ends 5.32in down the slide (assets/desktop.jpg, 1920x1080, row 766): the scrim must leave it whole.
+  test("each cover's scrim starts below the logo, and its title and subtitle sit on the scrim inside the slide", async () => {
+    const IN = 914400, order = await slideOrder(deck);
+    const [, cy = 0] = (/<p:sldSz cx="(\d+)" cy="(\d+)"/.exec(await deck.part("ppt/presentation.xml")) ?? []).slice(1).map(Number);
+    for (const [i, s] of list.entries()) {
+      if (s.kind !== "cover") continue;
+      const scrim = box(shape(xml[i] ?? "", "Title scrim"));
+      const layout = (await deck.part(await related(deck, order[i]?.part ?? "", { type: "slideLayout" }))).split("<p:sp>");
+      const ph = (type: string) => box(layout.find((sp) => new RegExp(`<p:ph\\b[^>]*\\btype="${type}"`).test(sp)) ?? "");
+      const inside = (b: ReturnType<typeof box>) => b.y >= scrim.y && b.y + b.h <= cy;
+      expect({ logoClear: scrim.y >= 5.32 * IN, toBottom: scrim.y + scrim.h >= cy, title: inside(ph("title")), subtitle: inside(ph("body")) })
+        .toEqual({ logoClear: true, toBottom: true, title: true, subtitle: true });
+    }
   });
 
   test("a picture beside points starts at the points' top", () => {
