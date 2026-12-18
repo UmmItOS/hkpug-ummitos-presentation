@@ -158,9 +158,22 @@ export async function embedFonts(zip: JSZip): Promise<void> {
   await edit("ppt/presentation.xml", ' saveSubsetFonts="1"', ' embedTrueTypeFonts="1"');
 }
 
-// pptxgenjs cannot set theme colours or embed fonts, so finish the saved file here.
+/* A DrawingML paragraph holds at most one a:pPr, as its first child (CT_TextParagraph). pptxgenjs 4.0.1 writes one
+   before every run of a paragraph, so a row of code in several colours has several. Keep one; throw if they differ. */
+export function onePPr(xml: string): string {
+  const pPr = /<a:pPr\b(?:[^>]*\/>|[^>]*>[\s\S]*?<\/a:pPr>)/g;
+  return xml.replace(/<a:p>([\s\S]*?)<\/a:p>/g, (p, body: string) => {
+    const props = body.match(pPr) ?? [];
+    if (!props[0]) return p;
+    if (new Set(props).size > 1) throw new Error("one paragraph's runs ask for different paragraph properties: " + props.join(" "));
+    return `<a:p>${props[0]}${body.replace(pPr, "")}</a:p>`;
+  });
+}
+
+// pptxgenjs cannot set theme colours or embed fonts, and writes some paragraphs the schema rejects, so finish the saved file here.
 export async function finish(file: string, theme: Theme): Promise<void> {
   const zip = await JSZip.loadAsync(readFileSync(file)), part = "ppt/theme/theme1.xml";
+  for (const f of zip.file(/^ppt\/.*\.xml$/)) zip.file(f.name, onePPr(await f.async("string")));
   const themeFile = zip.file(part);
   if (!themeFile) throw new Error("no " + part + " in the deck");
   const xml = await themeFile.async("string"), re = /<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/;

@@ -61,6 +61,17 @@ describe.each([["slides.ts", slides, null], ["the layout fixture", FIXTURE, 1]] 
     expect(leaks).toEqual([]);
   });
 
+  // DrawingML's CT_TextParagraph allows one a:pPr, before the runs; PowerPoint may offer to repair a file with more.
+  test("every paragraph in every part has at most one a:pPr, and it comes first", async () => {
+    const bad: string[] = [];
+    for (const name of Object.keys(zip.files).filter((f) => /^ppt\/.*\.xml$/.test(f)))
+      for (const [, p = ""] of (await part(name)).matchAll(/<a:p>([\s\S]*?)<\/a:p>/g)) {
+        const at = [...p.matchAll(/<a:pPr\b/g)].map((m) => m.index);
+        if (at.length > 1 || (at.length === 1 && at[0] !== 0)) bad.push(`${name}: ${at.length} a:pPr in "${decode(p.replace(/<[^>]+>/g, ""))}"`);
+      }
+    expect(bad).toEqual([]);
+  });
+
   test("every code panel shows its exact source lines, numbered from..to", async () => {
     for (const [i, s] of list.entries()) {
       if (s.kind !== "content" || !s.visual || !("code" in s.visual)) continue;
