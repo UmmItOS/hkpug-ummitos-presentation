@@ -77,12 +77,12 @@ export async function build(out: string): Promise<Panel[]> {
     const ind = Math.min(...src.filter((l) => l.trim()).map((l) => l.search(/[^ ]/)));
     src = src.map((l) => l.slice(ind));
     const lang = extname(file).slice(1), padX = 0.15, headH = 0.36;
-    const layout = (size: number): Row[] => {
+    const layout = (size: number): Row<string>[] => {
       const max = Math.floor(((box.w - 2 * padX - 0.05) * 72) / (size * 0.602)) - 5;
-      return src.flatMap((l, i) => [...wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(from + i).padStart(4) + " ")]);
+      return src.flatMap((l, i) => [...wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(from + i).padStart(4) + " ", LIGHT)]);
     };
     // Fewest rows first, then the largest size: wrapping costs more than a smaller font.
-    let best: { size: number; rows: Row[] } | undefined;
+    let best: { size: number; rows: Row<string>[] } | undefined;
     for (let size = 20; size >= 12; size -= 0.5) {
       const rows = layout(size);
       if (rows.length * size * 1.2 / 72 <= box.h - headH - 0.2 && (!best || rows.length < best.rows.length)) best = { size, rows };

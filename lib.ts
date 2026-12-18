@@ -21,7 +21,7 @@ export const FONTS_DIR = join(import.meta.dir, "fonts");
 
 export type Theme = { name: string; colors: Record<string, string> };
 export type Token = [text: string, color: ThemeColor];
-export type Row = { number: string; text: string; colors: ThemeColor[] };
+export type Row<C> = { number: string; text: string; colors: C[] };
 
 /* The UmmItOS checkout code is read from: $UMMITOS_REPO, or ../UmmItOS beside this repo. */
 export const ummitosRepo = (): string => process.env.UMMITOS_REPO ?? join(import.meta.dir, "..", "UmmItOS");
@@ -49,18 +49,19 @@ export function tokens(line: string, lang: string): Token[] {
 }
 
 /* Splits one source line (one colour per character in colors) into rows of at most max characters.
-   Continuation rows get no line number and are indented 4 past the line's own indent.
-   Checked by test/wrap.test.ts; keep it a top-level function that uses no outer name but LIGHT. */
-export function* wrap(line: string, colors: ThemeColor[], max: number, number: string): Generator<Row> {
-  const lead = line.search(/[^ ]|$/);
+   Continuation rows get no line number and are indented 4 past the line's own indent, in colour pad,
+   but never so far that the indent fills the row: a row must keep room to move the line on.
+   Checked by test/wrap.test.ts; keep it a top-level function that uses no outer name. */
+export function* wrap<C>(line: string, colors: C[], max: number, number: string, pad: C): Generator<Row<C>> {
+  const lead = line.search(/[^ ]|$/), indent = Math.min(lead + 4, max - 1);
   let rest = line, rc = colors, n = number;
   while (rest.length > max) {
     let k = rest.lastIndexOf(" ", max);
     if (k <= lead + 4) k = max;
     yield { number: n, text: rest.slice(0, k), colors: rc.slice(0, k) };
     const tail = rest.slice(k).trimStart();
-    rc = [...Array<ThemeColor>(lead + 4).fill(LIGHT), ...rc.slice(rest.length - tail.length)];
-    rest = " ".repeat(lead + 4) + tail;
+    rc = [...Array<C>(indent).fill(pad), ...rc.slice(rest.length - tail.length)];
+    rest = " ".repeat(indent) + tail;
     n = " ".repeat(number.length);
   }
   yield { number: n, text: rest, colors: rc };
