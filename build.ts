@@ -13,7 +13,8 @@ const THEME: Theme = { name: "UmmItOS", colors: {
 
 // Slide geometry in inches: margins, the title band, and the body area below it.
 const W = 13.333, H = 7.5, M = 0.6, CW = W - 2 * M, TOP = 1.4, BODY_H = 6.95 - TOP;
-const POINTS_W = 5.6, GAP = 0.4, VIS_X = M + POINTS_W + GAP, VIS_W = CW - POINTS_W - GAP;
+// Points take less width beside code, so the code panel can use a readable size.
+const POINTS_W = 5.6, CODE_POINTS_W = 4.4, GAP = 0.4;
 const asset = (f: string) => join(import.meta.dir, "assets", f);
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -81,11 +82,12 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
       const max = Math.floor(((box.w - 2 * padX - 0.05) * 72) / (size * 0.602)) - 5;
       return src.flatMap((l, i) => [...wrap(l, tokens(l, lang).flatMap(([t, c]) => Array.from(t, () => c)), max, String(from + i).padStart(4) + " ", LIGHT)]);
     };
-    // Fewest rows first, then the largest size: wrapping costs more than a smaller font.
+    // Fewest rows at 16pt or more, then the largest size; under 16pt only when nothing fits at 16pt or more.
+    const fit = (size: number) => { const rows = layout(size); return rows.length * size * 1.2 / 72 <= box.h - headH - 0.2 ? rows : undefined; };
     let best: { size: number; rows: Row<string>[] } | undefined;
     for (let size = 20; size >= 12; size -= 0.5) {
-      const rows = layout(size);
-      if (rows.length * size * 1.2 / 72 <= box.h - headH - 0.2 && (!best || rows.length < best.rows.length)) best = { size, rows };
+      const rows = fit(size);
+      if (rows && (!best || (best.size < 16 === size < 16 && rows.length < best.rows.length))) best = { size, rows };
     }
     if (!best) throw new Error(`${file}:${from}-${to} does not fit at 12pt (${layout(12).length} rows)`);
     const { size, rows } = best, lineH = size * 1.2 / 72, h = headH + 0.2 + rows.length * lineH;
@@ -121,11 +123,11 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
       case "content": {
         const s = slide("CONTENT", d.section, d.notes);
         s.addText(d.title, { placeholder: "title" });
-        const w = d.visual ? POINTS_W : CW;
+        const w = !d.visual ? CW : "code" in d.visual ? CODE_POINTS_W : POINTS_W;
         const size = pointsSize(d.points, w, BODY_H);
         T(s, d.points.map((p, i) => ({ text: p, options: { bullet: { indent: 24 }, breakLine: i < d.points.length - 1 } })),
           { x: M, y: TOP, w, h: BODY_H, fontSize: size, paraSpaceAfter: size * 0.6, objectName: "Points" });
-        const box = { x: VIS_X, y: TOP, w: VIS_W, h: BODY_H };
+        const box = { x: M + w + GAP, y: TOP, w: CW - w - GAP, h: BODY_H };
         if (!d.visual) return;
         if ("code" in d.visual) code(s, d.visual.code, d.visual.from, d.visual.to, box);
         else pic(s, d.visual.shot, d.visual.alt, box);

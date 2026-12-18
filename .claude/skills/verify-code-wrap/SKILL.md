@@ -18,7 +18,7 @@ Every code panel shows the real source line: each visible character appears once
 
 Not covered: `tokens()` colours (test/tokens.test.ts), dedenting and the font-size search. `bun test` checks the drawn panel text against `git show`, and `verify-deck` covers the look.
 
-**Sync commit: 787b9d3.** The check was last confirmed to describe `wrap()` at this commit. If `git diff 787b9d3 -- lib.ts` touches `wrap()`, reread `test/wrap-check.ts` against the code before trusting a pass. Move this commit forward only after you have done that.
+**Sync commit: e977938.** The check was last confirmed to describe `wrap()` at this commit. If `git diff e977938 -- lib.ts` touches `wrap()`, reread `test/wrap-check.ts` against the code before trusting a pass. Move this commit forward only after you have done that.
 
 ## Run it
 
@@ -27,7 +27,7 @@ bun test test/wrap.test.ts                         # about 1 s
 bun .claude/skills/verify-code-wrap/mutants.ts     # about 10 s; run after editing wrap() or the check
 ```
 
-**Scope:** every line made of `"a"` and `" "` up to 14 characters, with every `max` from 1 to 14: 458,738 cases. Each character's colour is its own index, so a colour on the wrong character is caught. Two letters are enough, because `wrap()` treats every non-space character the same. The content slide's panel fits 29 characters per row at 20pt and 52 at 12pt.
+**Scope:** every line made of `"a"` and `" "` up to 14 characters, with every `max` from 1 to 14: 458,738 cases. Each character's colour is its own index, so a colour on the wrong character is caught. Two letters are enough for everything but one rule: with no space to break at, `wrap()` cuts after the last `(`, `,` or `.`, and `test/wrap.test.ts` checks that rule directly. A code panel fits 36 characters per row at 20pt and 64 at 12pt.
 
 What each case checks (`verify()` in `test/wrap-check.ts`):
 - it ends (at most 2 × length + 2 rows; `wrap()` is a generator, so a hang shows as a failure, not a stuck test);
