@@ -1,10 +1,10 @@
-// Builds ummitos-how-it-works.pptx from slides.ts: bun install && bun run build
+// Builds ummitos-how-it-works.pptx and the five minute ummitos-5min.pptx from slides.ts: bun install && bun run build
 // Code is read from the UmmItOS repo at REV: $UMMITOS_REPO, or ../UmmItOS beside this repo.
 import { readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import PptxGenJS from "pptxgenjs";
 import { BG, DIM, FONT, LIGHT, PANEL, SYNTAX, finish, gitShow, imageSize, tokens, ummitosRepo, wrap, type Row, type Theme } from "./lib";
-import { REV, slides, type Slide } from "./slides";
+import { REV, short, slides, type Slide } from "./slides";
 
 const THEME: Theme = { name: "UmmItOS", colors: {
   dk1: "0B0A14", lt1: "E8E8F0", dk2: "1A1730", lt2: "A9A9C0",
@@ -186,9 +186,9 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
 }
 
 if (import.meta.main) {
-  const out = join(import.meta.dir, "ummitos-how-it-works.pptx");
   try {
-    for (const p of await build(out)) console.log(`${p.label} ${p.size}pt ${p.rows} rows`);
+    for (const [name, list] of [["ummitos-how-it-works", slides], ["ummitos-5min", short]] as const)
+      for (const p of await build(join(import.meta.dir, name + ".pptx"), list)) console.log(`${p.label} ${p.size}pt ${p.rows} rows`);
     console.log("built");
   } catch (e) {
     console.error(e);

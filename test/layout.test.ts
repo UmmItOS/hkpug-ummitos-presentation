@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { imageSize } from "../lib";
-import { slides, type Slide } from "../slides";
+import { short, slides, type Slide } from "../slides";
 import { box, buildDeck, related, shape, slideOrder, type Deck } from "./pptx";
 
 // Positions are rounded to whole EMUs, so an edge at the slide's edge can fall a few short of it.
@@ -25,7 +25,7 @@ const points = (xml: string): Points => {
   return { size: sizes[0] ?? 0, anchor: /<a:bodyPr\b[^>]* anchor="(\w+)"/.exec(el)?.[1] ?? "t", box: box(el) };
 };
 
-describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
+describe.each([["slides.ts", slides], ["the five minute talk", short], ["the layout fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
   let deck: Deck, xml: string[] = [];
   beforeAll(async () => {
     deck = await buildDeck(list);

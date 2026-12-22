@@ -120,3 +120,33 @@ export const slides: Slide[] = [
     shot: "slido.jpg", alt: "QR code to ask questions on Slido, with the join code 1438 610",
     notes: "Questions go through Slido, so people can ask without speaking up. The QR code opens the event page (app.sli.do/event/fg4YJrJVPG6PsXzrWV5WzJ). The join code is 1438 610 at slido.com. stills/qr.sh makes the picture." },
 ];
+
+// A slide of the long talk, with a script for the five minute one as its notes.
+const again = (title: string, notes: string) => ({ ...(slides.find((s) => s.title === title) as Extract<Slide, { kind: "content" }>), notes });
+
+// The five minute talk, built to ummitos-5min.pptx. The notes are the script: the clock time to start and end each slide,
+// what to say, and what to do in [brackets]. It ends at 4:25; the rest is for switching to the demo and back.
+export const short: Slide[] = [
+  { kind: "cover", title: "How UmmItOS works", subtitle: "Leon LAM, lamkin.me", shot: "desktop.jpg", alt: "The real UmmItOS desktop: the bar and the logo wallpaper",
+    notes: "0:00 to 0:10. This is UmmItOS, the Linux desktop I build and use every day. I'll show you how it works, live." },
+  again("Hi, I'm Leon LAM", "0:10 to 0:30. I'm Leon, a year 3 student at HKMU. My field is information security. I play CTF with HeapUnderflow and ICEDTEA, and I like forensics, reversing and wireless. I also like ricing Arch, and UmmItOS is where that went."),
+  { ...again("Why build my own distro?", "0:30 to 0:50. Why build my own distro? Because it is fun. Because no one had made the one I wanted. Because it sounds cool. And it is awesome to maintain something I use every day."),
+    points: ["Because it is fun", "Because no one had made the one I wanted", "Because it sounds cool", "Awesome to maintain what I use daily"] },
+  { kind: "content", section: "What it is", title: "Arch, Hyprland and one shell",
+    points: ["Arch Linux underneath, not a new base", "One Quickshell app replaced seven tools", "English, Cantonese, Taiwanese Mandarin"],
+    shot: "fastfetch-kitty.jpg", alt: "The real kitty running fastfetch: Arch Linux, Hyprland 0.57, Quickshell, with the UmmItOS logo",
+    notes: "0:50 to 1:25. Underneath, UmmItOS is Arch Linux. It is not a new base. Hyprland manages the windows. The part I wrote is the shell, one Quickshell application in QML. It draws the bar, the launcher, notifications, the wallpaper, the lock screen and the settings. Before, that was seven programs: waybar, swaync, rofi, wlogout, swww, hyprshot and hyprlock. Now one theme and one settings window cover all of that, in English, Cantonese or Taiwanese Mandarin." },
+  { kind: "content", section: "How it works", title: "A shell key is one IPC call",
+    points: ["shell() wraps qs ipc call", "Super+Enter calls launcher apps", "Super+M calls sao toggle"],
+    shot: "launcher.jpg", alt: "The real application launcher, opened by Super+Enter",
+    code: { file: "configs/hypr/hyprland/shortcuts.lua", from: 15, to: 17 },
+    notes: "1:25 to 2:00. This is the idea to take home. Hyprland's config is Lua, so a key can run a function. shell() takes a target and a function name and runs qs ipc call. That sends a message to the shell, which is already running. So Super+Enter says launcher, apps, and Super+M says sao, toggle. A script can send the same message, so my tests open most screens the same way a key does." },
+  { kind: "content", section: "Demo", title: "Live demo",
+    points: ["Super+M: the SAO menu", "Super+I: the GTA wheel", "Typed by hand: the intruder alarm"],
+    shot: "demo.jpg", alt: "Three UmmItOS screens side by side: the SAO menu, the wheel that converts pictures, and the lock screen's red alarm",
+    notes: "2:00 to 3:55. [Go to the empty workspace. Press Super+M.] This is the call from the last slide. The buttons open real parts of the shell. [Click Profile.] HP is the battery. On a desktop it says On mains. MP is free memory, and my level is the days since the last reboot, plus one. [Super+M closes it. If you are late, skip the next key. Press Super+I. Only show the wheel, drop nothing.] Drop pictures on the wheel, click a format, and they are converted. [Super+I closes it. Go to the workspace where a terminal has this typed, and press Enter: qs -c ummitos ipc call lock alarm] No key this time, only the call. Type my password wrong twice and you get this. The siren plays, and if there is a camera, it records you. [Type nothing. Esc closes it. Go back to the slides. If the demo fails, stay on this slide and use the three pictures.]" },
+  { kind: "content", section: "Questions", title: "Take a part, ask a question",
+    points: ["github.com/UmmItOS/UmmItOS", "Borrow shell(), Theme.qml or install.sh", "Questions: ask now, or lamkin.me"],
+    shot: "repo.jpg", alt: "QR code for github.com/UmmItOS/UmmItOS",
+    notes: "3:55 to 4:25. Everything is on GitHub, and you do not need all of it. shell() is three lines. Theme.qml keeps every colour and size in one file. install.sh installs Arch after a few questions. If someone had to start from scratch with your setup, what would you give them first? Scan the code, take what you like, and ask me anything." },
+];

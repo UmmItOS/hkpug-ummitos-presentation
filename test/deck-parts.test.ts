@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { imageSize } from "../lib";
-import { REV, slides, type Slide } from "../slides";
+import { REV, short, slides, type Slide } from "../slides";
 import { show } from "./git";
 import { box, buildDeck, decode, paragraphs, related, shape, slideOrder, type Deck } from "./pptx";
 
@@ -16,7 +16,7 @@ const FIXTURE: Slide[] = [
   { kind: "content", section: "C", title: "Four", points: ["p"], shot: "menu.png", alt: "a", notes: "Notes for four" },
 ];
 
-describe.each([["slides.ts", slides], ["the parts fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
+describe.each([["slides.ts", slides], ["the five minute talk", short], ["the parts fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
   let deck: Deck;
   beforeAll(async () => {
     deck = await buildDeck(list);

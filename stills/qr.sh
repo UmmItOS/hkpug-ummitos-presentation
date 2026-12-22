@@ -3,6 +3,7 @@
 #   stills/qr.sh [URL LABEL]...      default: https://lamkin.me lamkin.me; NOTE=text is written small under the last label
 #                                   (default: ummit.dev is the same site, a CNAME). OUT=name picks the file.
 #   OUT=slido NOTE='or slido.com #1438 610' stills/qr.sh https://app.sli.do/event/ID 'Ask a question'
+#   OUT=repo NOTE= stills/qr.sh https://github.com/UmmItOS/UmmItOS 'Get UmmItOS'
 # The QR codes come from the qrcode package, pinned, fetched by bunx into a temporary folder (nothing enters this repo).
 set -euo pipefail
 deck=$(cd "$(dirname "$0")/.." && pwd)

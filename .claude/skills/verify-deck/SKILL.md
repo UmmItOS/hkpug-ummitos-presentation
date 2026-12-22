@@ -5,7 +5,7 @@ description: Verify the UmmItOS slide deck (ummitos-how-it-works.pptx) the way a
 
 # Verify the deck
 
-The product is one file, `ummitos-how-it-works.pptx`, built from `slides.ts`. A user opens it in a presentation app. There is no server: "launch" means build, "drive" means render it the way an app would and look at the result.
+The product is `ummitos-how-it-works.pptx`, built from `slides` in `slides.ts`. The same build writes the five minute talk, `ummitos-5min.pptx`, from `short`; `bun test` checks both, but `verify.sh` renders only the first. A user opens it in a presentation app. There is no server: "launch" means build, "drive" means render it the way an app would and look at the result.
 
 The helper is `.claude/skills/verify-deck/verify.sh`, run from the repo root.
 
