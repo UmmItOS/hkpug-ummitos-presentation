@@ -23,6 +23,7 @@ Preconditions: the UmmItOS checkout holds `REV`.
 ## Gotchas
 
 - `bun run build` overwrites the deck in place; check for `.~lock.ummitos-5min.pptx#` first.
+- The repo keeps only `ummitos-5min.pdf`; git ignores the pptx. After a change to the slides, build, then run `soffice --headless --convert-to pdf ummitos-5min.pptx`. Do not copy the PDF from `.verify/`: that render has only fallback fonts, so Chinese text is lost.
 - `cannot read <file> at <rev>` means `$UMMITOS_REPO` is wrong or lacks `REV`.
 - A section name may not come back after another section; the build throws.
 - `build.pictures`: every picture in `assets/` is 2560x1440. The screenshots come from `stills/capture.sh` (the running shell, opened with `qs -c ummitos ipc call`, or a kitty that Hyprland starts and this script stops by pid, shot with grim, then painted over by its REDACT table; raw unredacted PNGs stay in the git-ignored `stills/out/`). `stills/demo.sh` cuts `sao-menu.jpg`, `convert.jpg` and `lock-alarm.jpg` into `demo.jpg`, the demo slide. `capture.sh` with no names, `vm-shots.sh`, `vm-pick.sh`, `iso.sh` and `stills.sh` also make pictures for the 24 slide talk, which was removed after 47fad73. The scripts own disjoint names, so none overwrites another. Tests use `desktop.jpg` and `menu.png` as fixtures.
