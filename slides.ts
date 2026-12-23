@@ -17,10 +17,10 @@ export type Slide =
 export const slides: Slide[] = [
   { kind: "cover", title: "UmmItOS, my own Linux distro", subtitle: "Why I build it, how I build it, and how I test it  |  Leon LAM, lamkin.me", shot: "desktop.jpg", alt: "The real UmmItOS desktop: the bar and the logo wallpaper",
     notes: "0:00 to 0:10. This is UmmItOS, my own Linux distro. I'll show you why I build it, how I build it, and how I test it." },
-  { kind: "content", section: "Background", title: "Hi, I'm Leon LAM",
+  { kind: "content", section: "Background", title: "Hi, I'm Leon LAM, aka UmmItKin, hence UmmItOS",
     points: ["HKMU year 3, InfoSec, PT1", "CTF: HeapUnderflow, ICEDTEA", "Web security, forensics, reversing, wireless", "Arch ricing, Linux ~~femboy~~, web dev, DevOps, self-host"],
     shot: "links.jpg", alt: "QR code for lamkin.me; ummit.dev is the same site, a CNAME",
-    notes: "0:10 to 0:30. I'm Leon, a year 3 student at HKMU. My field is information security. I play CTF with HeapUnderflow and ICEDTEA, and I like forensics, reversing and wireless. I also like ricing Arch, and UmmItOS is where that went." },
+    notes: "0:10 to 0:30. I'm Leon. My nickname is UmmItKin, so my distro is called UmmItOS. I'm a year 3 InfoSec student at HKMU. I play CTF with HeapUnderflow and ICEDTEA. I also like ricing Arch, and UmmItOS is where that went." },
   { kind: "content", section: "Why", title: "Why build my own distro?",
     points: ["Because it is fun", "Because no one had made the one I wanted", "Because it sounds cool", "Awesome to maintain what I use daily"],
     shot: "github.jpg", alt: "The UmmItOS organisation page on GitHub: the profile and the start of the README",
