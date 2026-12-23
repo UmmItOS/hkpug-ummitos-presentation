@@ -45,12 +45,12 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   const pres = new PptxGenJS();
   pres.layout = "LAYOUT_WIDE";
   pres.theme = { headFontFace: FONT.head, bodyFontFace: FONT.body };
-  pres.title = "How UmmItOS works";
+  pres.title = list[0]!.title;
   const SH = pres.ShapeType, panels: Panel[] = [], repo = ummitosRepo();
 
   pres.defineSlideMaster({ title: "COVER", background: { color: BG }, objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 5.55, w: 9, h: 0.95, fontSize: 54, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: M, y: 6.55, w: 9, h: 0.5, fontSize: 24, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ] });
+    { placeholder: { options: { name: "title", type: "title", x: M, y: 5.55, w: W - 2 * M, h: 0.95, fontSize: 48, bold: true, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: M, y: 6.55, w: W - 2 * M, h: 0.5, fontSize: 24, color: LIGHT, align: "left", valign: "middle", margin: 0 }, text: "" } } ] });
   pres.defineSlideMaster({ title: "CONTENT", background: { color: BG }, objects: [
     { placeholder: { options: { name: "title", type: "title", x: M, y: 0.7, w: TEXT_W, h: 1.6, fontSize: 28, bold: true, color: LIGHT, align: "left", valign: "top", margin: 0 }, text: "" } } ],
     slideNumber: { x: 12.18, y: 7.05, w: 0.55, h: 0.28, fontSize: 10, color: DIM, align: "right" } });
@@ -155,7 +155,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
         const s = slide("COVER", d.title, d.notes);
         bleed(s, asset(d.shot), d.alt, "Image " + d.shot);
         // Below the cover's logo (its base is 5.32in down), behind the title and subtitle.
-        glass(s, d.shot, { x: 0.3, y: SCRIM, w: 9.8, h: H - SCRIM - 0.3 }, "Title scrim");
+        glass(s, d.shot, { x: 0.3, y: SCRIM, w: W - 0.6, h: H - SCRIM - 0.3 }, "Title scrim");
         s.addText(d.title, { placeholder: "title", ...zh(d.title) });
         s.addText(d.subtitle, { placeholder: "body", ...zh(d.subtitle) });
         return;
