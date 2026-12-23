@@ -15,7 +15,7 @@ export type Slide =
 // The notes are the script: the clock time to start and end each slide, what to say, and what to do in [brackets].
 // It ends at 4:40; the rest of the five minutes is for switching to the demo and back.
 export const slides: Slide[] = [
-  { kind: "cover", title: "Why I build my own Linux distro", subtitle: "How I build it, and how I test it  |  Leon LAM, lamkin.me", shot: "desktop.jpg", alt: "The real UmmItOS desktop: the bar and the logo wallpaper",
+  { kind: "cover", title: "UmmItOS, my own Linux distro", subtitle: "Why I build it, how I build it, and how I test it  |  Leon LAM, lamkin.me", shot: "desktop.jpg", alt: "The real UmmItOS desktop: the bar and the logo wallpaper",
     notes: "0:00 to 0:10. This is UmmItOS, my own Linux distro. I'll show you why I build it, how I build it, and how I test it." },
   { kind: "content", section: "Background", title: "Hi, I'm Leon LAM",
     points: ["HKMU year 3, InfoSec, PT1", "CTF: HeapUnderflow, ICEDTEA", "Web security, forensics, reversing, wireless", "Arch ricing, Linux ~~femboy~~, web dev, DevOps, self-host"],
