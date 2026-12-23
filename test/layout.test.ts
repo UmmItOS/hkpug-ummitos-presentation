@@ -87,12 +87,11 @@ describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)
     }
   });
 
-  // Windows look like Hyprland's: its active_border gradient (appearance.lua:16) just outside the screen and the code card.
-  test("the screen and each code card sit in a frame filled with Hyprland's active border gradient", () => {
+  // Windows look like Hyprland's: its active_border gradient (appearance.lua:16) just outside the screen, the code card and the cover's title box.
+  test("the screen, each code card and the cover's title box sit in a frame filled with Hyprland's active border gradient", () => {
     const want = ["A594F9", "CDC1FF", "24273A", "8AADF4"];
     for (const [i, s] of list.entries()) {
-      if (s.kind === "cover") continue;
-      const names = ["Image " + s.shot, ...(s.kind === "content" && s.code ? [`Code panel ${s.code.file}:${s.code.from}`] : [])];
+      const names = [s.kind === "cover" ? "Title scrim" : "Image " + s.shot, ...(s.kind === "content" && s.code ? [`Code panel ${s.code.file}:${s.code.from}`] : [])];
       for (const n of names) {
         const frame = shape(xml[i] ?? "", n + " frame"), inner = box(shape(xml[i] ?? "", n)), f = box(frame);
         const stops = [...frame.matchAll(/<a:gs pos="\d+"><a:srgbClr val="(\w+)"\/><\/a:gs>/g)].map(([, c]) => c);

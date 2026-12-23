@@ -13,7 +13,7 @@ const THEME: Theme = { name: "UmmItOS", colors: {
 
 // Slide geometry in inches. Each slide: the screen blurred across the whole slide, the sharp screen whole on the right
 // as a floating window, and the title and points in a column on the left, clear of it.
-const W = 13.333, H = 7.5, M = 0.6, SCRIM = 5.45, GLASS_R = 0.22;
+const W = 13.333, H = 7.5, M = 0.6, SCRIM = 5.45;
 // A window here is drawn as Hyprland draws one (configs/hypr/hyprland/appearance.lua): 20px rounding and a 3px border in
 // its active_border gradient, finish() paints a shape named "... frame". Pixels are the slide's, 1920 across.
 const PX = W / 1920, ROUND = 20 * PX, BORDER = 3 * PX;
@@ -69,15 +69,16 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
   };
   const blurred = (shot: string) => join(import.meta.dir, "assets", "blur", shot.replace(/\.\w+$/, ".jpg"));
   // A rounded card with a shadow. Named "<picture> outline", it sits behind that picture and finish() gives the picture its corners.
-  const card = (s: S, b: Box, name: string, fill: PptxGenJS.ShapeFillProps, line?: PptxGenJS.ShapeLineProps, r = GLASS_R) =>
-    s.addShape(SH.roundRect, { ...b, rectRadius: r, fill, line: line ?? { type: "none" }, objectName: name,
+  const card = (s: S, b: Box, name: string, fill: PptxGenJS.ShapeFillProps, r: number) =>
+    s.addShape(SH.roundRect, { ...b, rectRadius: r, fill, line: { type: "none" }, objectName: name,
       shadow: { type: "outer", color: "000000", opacity: 0.55, blur: 24, offset: 8, angle: 90 } });
   // The Hyprland border: a gradient-filled shape just outside b, with the shadow; what fills b is drawn over it.
   const window = (s: S, b: Box, name: string) =>
-    card(s, { x: b.x - BORDER, y: b.y - BORDER, w: b.w + 2 * BORDER, h: b.h + 2 * BORDER }, name + " frame", { color: BG }, undefined, ROUND + BORDER);
+    card(s, { x: b.x - BORDER, y: b.y - BORDER, w: b.w + 2 * BORDER, h: b.h + 2 * BORDER }, name + " frame", { color: BG }, ROUND + BORDER);
   // Frosted glass: the slide's picture blurred and dimmed (stills/blur.sh), cropped to the box so it lines up with the screen behind.
   const glass = (s: S, shot: string, b: Box, name: string) => {
-    card(s, b, name + " outline", { color: BG }, { color: "FFFFFF", transparency: 78, width: 1 });
+    window(s, b, name);
+    card(s, b, name + " outline", { color: BG }, ROUND);
     s.addImage({ path: blurred(shot), x: b.x, y: b.y, w: W, h: H, sizing: { type: "crop", x: b.x, y: b.y, w: b.w, h: b.h }, altText: "Decorative: the picture behind, blurred", objectName: name });
   };
   const full = (d: { section: string; title: string; shot: string; alt: string; notes: string }, withCode: boolean) => {
@@ -90,7 +91,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     const b = { x: SHOT_X + (SHOT_W - w) / 2, y: (withCode ? 0.5 : (H - SHOT_H) / 2) + (SHOT_H - h) / 2, w, h };
     // A thin rim just outside the screen, so the window stands off the blur behind it.
     window(s, b, "Image " + d.shot);
-    card(s, b, "Image " + d.shot + " outline", { color: BG }, undefined, ROUND);
+    card(s, b, "Image " + d.shot + " outline", { color: BG }, ROUND);
     s.addImage({ path: asset(d.shot), ...b, altText: d.alt, objectName: "Image " + d.shot });
     s.addText(d.title, { placeholder: "title", ...zh(d.title) });
     return s;
@@ -134,7 +135,7 @@ export async function build(out: string, list: readonly Slide[] = slides): Promi
     // Anchored to the box's bottom, so a short panel covers less of the screen above it.
     box = { ...box, y: box.y + box.h - h };
     window(s, { ...box, h }, `Code panel ${file}:${from}`);
-    card(s, { ...box, h }, `Code panel ${file}:${from}`, { color: PANEL }, undefined, ROUND);
+    card(s, { ...box, h }, `Code panel ${file}:${from}`, { color: PANEL }, ROUND);
     T(s, label, { x: box.x + padX, y: box.y + 0.06, w: box.w - 2 * padX, h: headH - 0.06, fontSize: 16, bold: true, color: "accent2", valign: "middle", objectName: `Code source ${file}:${from}` });
     const runs: PptxGenJS.TextProps[] = [];
     rows.forEach(({ number, text, colors }, r) => {
