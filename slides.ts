@@ -13,7 +13,7 @@ export type Slide =
   | { kind: "picture"; section: string; title: string; shot: string; alt: string; caption: string; notes: string };
 
 // The notes are the script: the clock time to start and end each slide, what to say, and what to do in [brackets].
-// It ends at 4:40; the rest of the five minutes is for switching to the demo and back.
+// It ends at 4:50; the rest of the five minutes is for switching to the demo and back.
 export const slides: Slide[] = [
   { kind: "cover", title: "UmmItOS, my own Linux distro", subtitle: "Why I build it, how I build it, and how I test it  |  Leon LAM, lamkin.me", shot: "desktop.jpg", alt: "The real UmmItOS desktop: the bar and the logo wallpaper",
     notes: "0:00 to 0:10. This is UmmItOS, my own Linux distro. I'll show you why I build it, how I build it, and how I test it." },
@@ -50,12 +50,16 @@ export const slides: Slide[] = [
     points: ["27 targets, 70 functions", "Same call as the key, typed by hand", "Some calls answer back", "A typo still exits 0: read the reply"],
     shot: "ipc.jpg", alt: "A terminal with example commands: qs -c ummitos ipc show; ipc call sao toggle, launcher apps, settings page 2 and fps set 1; ipc call lock isLocked answers false; ipc call sao nosuch answers Function not found",
     notes: "2:30 to 2:50. This is also how I test it. Almost every part of the shell has an IPC call, so I can open a screen without pressing a key. ipc show lists them all. One trap: a typo still exits zero, so read the reply." },
+  { kind: "content", section: "How it works", title: "Test the whole system in a VM",
+    points: ["Install: empty disk to login prompt", "Live ISO: boots to the desktop", "Shell: a second, hidden Hyprland", "Not covered: real hardware"],
+    shot: "vm-tests.jpg", alt: "A terminal with lines from two test reports of 21 December 2026: archinstall-test.sh, 36 passed, 0 failed; iso-test.sh, 70 passed, 0 failed",
+    notes: "2:50 to 3:10. The whole system, I test in QEMU. A script installs Arch on an empty disk, plain and encrypted, until the login prompt. Another boots the live ISO and checks the desktop. Shell changes run in a hidden second Hyprland. Real hardware is not covered." },
   { kind: "content", section: "Demo", title: "Live demo",
     points: ["Super+M: the SAO menu", "Super+I: the GTA wheel", "Typed by hand: the intruder alarm"],
     shot: "demo.jpg", alt: "Three UmmItOS screens side by side: the SAO menu, the wheel that converts pictures, and the lock screen's red alarm",
-    notes: "2:50 to 4:15. [Go to the empty workspace. Press Super+M.] This is the first call from the last slide. The buttons open real parts of the shell. [Click Profile.] HP is the battery. On a desktop it says On mains. MP is free memory, and my level is the days since the last reboot, plus one. [Super+M closes it. Skip the wheel unless you are early. Press Super+I. Only show it, drop nothing.] Drop pictures on the wheel, click a format, and they are converted. [Super+I closes it. Go to the workspace where a terminal has this typed, and press Enter: qs -c ummitos ipc call lock alarm] No key this time, only the call. Type my password wrong twice and you get this. The siren plays, and if there is a camera, it records you. [Type nothing. Esc closes it. Go back to the slides. If the demo fails, stay on this slide and use the three pictures.]" },
+    notes: "3:10 to 4:25. [Go to the empty workspace. Press Super+M.] This is the sao toggle call you saw in the terminal. The buttons open real parts of the shell. [Click Profile.] HP is the battery. On a desktop it says On mains. MP is free memory, and my level is the days since the last reboot, plus one. [Super+M closes it. Skip the wheel unless you are early. Press Super+I. Only show it, drop nothing.] Drop pictures on the wheel, click a format, and they are converted. [Super+I closes it. Go to the workspace where a terminal has this typed, and press Enter: qs -c ummitos ipc call lock alarm] No key this time, only the call. Type my password wrong twice and you get this. The siren plays, and if there is a camera, it records you. [Type nothing. Esc closes it. Go back to the slides. If the demo fails, stay on this slide and use the three pictures.]" },
   { kind: "content", section: "Questions", title: "Take a part, ask a question",
     points: ["github.com/UmmItOS/UmmItOS", "Borrow shell(), Theme.qml or install.sh", "Questions: ask now, or lamkin.me"],
     shot: "repo.jpg", alt: "QR code for github.com/UmmItOS/UmmItOS",
-    notes: "4:15 to 4:40. Everything is on GitHub, and you do not need all of it. shell() is three lines. Theme.qml keeps every colour and size in one file. If someone had to start from scratch with your setup, what would you give them first? Scan the code, take what you like, and ask me anything." },
+    notes: "4:25 to 4:50. Everything is on GitHub, and you do not need all of it. shell() is three lines. Theme.qml keeps every colour and size in one file. If someone had to start from scratch with your setup, what would you give them first? Scan the code, take what you like, and ask me anything." },
 ];

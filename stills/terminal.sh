@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The terminals on the install and testing slides, drawn at 2560x1440 to assets/<name>.jpg, and their blur.
 # Nothing here installs or opens anything. The replies in ipc.jpg come from the running shell; those two calls only read.
+# The lines in vm-tests.jpg are cut from two real reports of 2026-12-21, UmmItOS e5379aa (iso/out/, git-ignored there).
 # The questions are from install/archinstall/ (shortened) and the checklist from lib/install-flow.sh, UmmItOS 51fd758.
 set -euo pipefail
 deck=$(cd "$(dirname "$0")/.." && pwd)
@@ -59,5 +60,17 @@ terminal ipc \
   "$(ipc lock isLocked)" \
   "$ qs -c ummitos ipc call sao nosuch" \
   "$(ipc sao nosuch)"
+
+terminal vm-tests \
+  "# install Arch on an empty disk, then boot it" \
+  "$ archinstall-test.sh --all" \
+  "PASS standard: the installed disk boots to a login prompt" \
+  "PASS luks: the install exits 0" \
+  "archinstall-test: 36 passed, 0 failed" \
+  "# build the live ISO, then boot it" \
+  "$ iso-test.sh" \
+  "PASS Hyprland is running on tty1" \
+  "PASS the shell (qs) is running" \
+  "iso-test: 70 passed, 0 failed"
 
 "$deck/stills/blur.sh" | tail -1
