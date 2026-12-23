@@ -1,6 +1,6 @@
 # Deck verification map
 
-The maintained source for verifying what a presenter gets from `ummitos-how-it-works.pptx`. Read this, then the feature file for the change.
+The maintained source for verifying what a presenter gets from `ummitos-5min.pptx`. Read this, then the feature file for the change.
 
 ## Baseline preconditions
 

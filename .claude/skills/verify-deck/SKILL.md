@@ -1,11 +1,11 @@
 ---
 name: verify-deck
-description: Verify the UmmItOS slide deck (ummitos-how-it-works.pptx) the way a presenter meets it. Builds it with bun, runs the tests, checks the zip, slides, embedded fonts and privacy, then renders it in LibreOffice with only fallback fonts installed and keeps a PDF, slide PNGs and a contact sheet as proof. Use after any change to slides.ts, build.ts, lib.ts, fonts/, assets/ or package.json, or before saying the deck works.
+description: Verify the UmmItOS slide deck (ummitos-5min.pptx) the way a presenter meets it. Builds it with bun, runs the tests, checks the zip, slides, embedded fonts and privacy, then renders it in LibreOffice with only fallback fonts installed and keeps a PDF, slide PNGs and a contact sheet as proof. Use after any change to slides.ts, build.ts, lib.ts, fonts/, assets/ or package.json, or before saying the deck works.
 ---
 
 # Verify the deck
 
-The product is `ummitos-how-it-works.pptx`, built from `slides` in `slides.ts`. The same build writes the five minute talk, `ummitos-5min.pptx`, from `short`; `bun test` checks both, but `verify.sh` renders only the first. A user opens it in a presentation app. There is no server: "launch" means build, "drive" means render it the way an app would and look at the result.
+The product is one file, `ummitos-5min.pptx`, built from `slides.ts`. A user opens it in a presentation app. There is no server: "launch" means build, "drive" means render it the way an app would and look at the result.
 
 The helper is `.claude/skills/verify-deck/verify.sh`, run from the repo root.
 
@@ -20,7 +20,7 @@ bun run build        # prints a line per code panel, then "built"
 
 Ready means `bun run build` printed `built` and exited 0. Code comes from one repo, `$UMMITOS_REPO` (default `../UmmItOS` beside this repo), read with `git show <REV>:<file>` at the `REV` in `slides.ts`. The build throws if a code panel needs text under 12pt, if a content slide's points do not fit at 24pt, or if a code range is outside its file.
 
-`bun run build` overwrites `ummitos-how-it-works.pptx` in place. If `.~lock.ummitos-how-it-works.pptx#` exists, the user has it open: tell them before rebuilding.
+`bun run build` overwrites `ummitos-5min.pptx` in place. If `.~lock.ummitos-5min.pptx#` exists, the user has it open: tell them before rebuilding.
 
 ## Doctor
 

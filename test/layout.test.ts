@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { imageSize } from "../lib";
-import { short, slides, type Slide } from "../slides";
+import { slides, type Slide } from "../slides";
 import { box, buildDeck, related, shape, slideOrder, type Deck } from "./pptx";
 
 // Positions are rounded to whole EMUs, so an edge at the slide's edge can fall a few short of it.
@@ -12,7 +12,7 @@ const content = (title: string, points: string[], more: Partial<Extract<Slide, {
 const POINTS = content("Points beside the screen", ["Packages, AMD GPU, laptop, zsh", "One failed step stops the rest"]);
 const PORTRAIT = content("A portrait picture keeps its shape", ["One point"], { shot: "menu.png" });
 const CODE = content("Points beside code", ["One point"], { code: { file: "configs/quickshell/i18n/I18n.qml", from: 30, to: 32 } });
-const PICTURE: Slide = { kind: "picture", section: "A", title: "A picture", shot: "displays.jpg", alt: "a", caption: "A caption", notes: "n" };
+const PICTURE: Slide = { kind: "picture", section: "A", title: "A picture", shot: "desktop.jpg", alt: "a", caption: "A caption", notes: "n" };
 const COVER: Slide = { kind: "cover", title: "How UmmItOS works", subtitle: "A subtitle", shot: "desktop.jpg", alt: "a", notes: "n" };
 const CJK = content("鎖機: a Cantonese title", ["Lock screen: 鎖機 (HK), 鎖定螢幕 (TW)", "English only"]);
 const STRUCK = content("A struck word", ["Plain", "Linux ~~struck~~ out", "Ends ~~struck~~"]);
@@ -25,7 +25,7 @@ const points = (xml: string): Points => {
   return { size: sizes[0] ?? 0, anchor: /<a:bodyPr\b[^>]* anchor="(\w+)"/.exec(el)?.[1] ?? "t", box: box(el) };
 };
 
-describe.each([["slides.ts", slides], ["the five minute talk", short], ["the layout fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
+describe.each([["slides.ts", slides], ["the layout fixture", FIXTURE]] as const)("the deck built from %s", (_, list) => {
   let deck: Deck, xml: string[] = [];
   beforeAll(async () => {
     deck = await buildDeck(list);

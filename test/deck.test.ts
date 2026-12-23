@@ -5,7 +5,7 @@ import { join } from "node:path";
 import JSZip from "jszip";
 import { build, type Panel } from "../build";
 import { imageSize } from "../lib";
-import { REV, short, slides, type Slide } from "../slides";
+import { REV, slides, type Slide } from "../slides";
 import { linesOf, show } from "./git";
 
 // Every layout slides.ts may not use yet: a portrait picture, the panel on the right, and code long enough to wrap.
@@ -27,7 +27,7 @@ function paragraphs(xml: string, name: string): string[] {
 }
 
 // The list, and how many of its code panels must wrap a line (the talk itself is not pinned: its content changes).
-describe.each([["slides.ts", slides, null], ["the five minute talk", short, null], ["the layout fixture", FIXTURE, 1]] as const)("the deck built from %s", (_, list, wraps) => {
+describe.each([["slides.ts", slides, null], ["the layout fixture", FIXTURE, 1]] as const)("the deck built from %s", (_, list, wraps) => {
   let dir = "", zip: JSZip, panels: Panel[] = [];
   const part = async (name: string) => {
     const f = zip.file(name);

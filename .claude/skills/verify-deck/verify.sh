@@ -2,7 +2,7 @@
 # Checks and renders the built deck. Usage: verify.sh doctor | verify.sh run [OUT_DIR]
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
-deck=$repo/ummitos-how-it-works.pptx
+deck=$repo/ummitos-5min.pptx
 ummitos=${UMMITOS_REPO:-$repo/../UmmItOS}
 
 doctor() {
@@ -18,7 +18,7 @@ doctor() {
       [ "$deck" -nt "$f" ] || { echo "deck is older than ${f##*/}: run bun run build"; bad=1; }
     done
   else echo "no deck: run bun run build"; bad=1; fi
-  [ -e "$repo/.~lock.ummitos-how-it-works.pptx#" ] && echo "warning: the deck is open in LibreOffice; a rebuild overwrites it under the user"
+  [ -e "$repo/.~lock.ummitos-5min.pptx#" ] && echo "warning: the deck is open in LibreOffice; a rebuild overwrites it under the user"
   [ $bad = 0 ] && echo "doctor: ok"
   return $bad
 }
